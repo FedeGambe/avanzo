@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Impostazioni · Tempo</title>
+<script>{const m=matchMedia("(prefers-color-scheme: dark)"),r=document.documentElement,f=()=>{const t=localStorage.tema;r.dataset.tema=t||"auto";r.dataset.scuro=t?t=="scuro":m.matches};f();m.onchange=f;window.setTema=t=>{t?localStorage.tema=t:localStorage.removeItem("tema");f()}}</script>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   /* Palette e base da style.css; qui solo ciò che è proprio della pagina impostazioni */
   body { accent-color: var(--pen); }
   main { max-width: 640px; grid-template-columns: 1fr; }
-  header a { margin-left: auto; font-size: 14px; }
   h2 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
   section { padding: 18px 20px; }
   form { display: grid; gap: 16px; } label { margin-right: 12px; white-space: nowrap; }
-  input[type=time] { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }
+  select, input[type=time] { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }
   .hint { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
-  button { font: inherit; font-weight: 600; padding: 6px 18px; border-radius: 6px; border: 1px solid var(--pen); background: var(--pen); color: var(--on-pen); cursor: pointer; }
-  button:hover { filter: brightness(1.08); }
+  form button { font: inherit; font-weight: 600; padding: 6px 18px; border-radius: 6px; border: 1px solid var(--pen); background: var(--pen); color: var(--on-pen); cursor: pointer; }
+  form button:hover { filter: brightness(1.08); }
   pre { margin: 10px 0 0; padding: 8px 10px; overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; }
   code { font: 12px/1.5 ui-monospace, Consolas, monospace; }
   p { margin: 0; } p + p { margin-top: 8px; }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-  <header><h1>Impostazioni</h1><a href="/">← Dashboard</a></header>
+  <header><h1 class="brand"><img class="pos" src="/logo-orizzontale.svg" alt="Tempo" width="121" height="28"><img class="neg" src="/logo-orizzontale-negativo.svg" alt="" width="121" height="28"><span class="sub">Claude usage monitor</span></h1><nav aria-label="Pagine"><a href="/">Dashboard</a><a href="/impostazioni" aria-current="page">Impostazioni</a></nav></header>
   <section>
     <h2>Orario di lavoro</h2>
     <form id="cfg">
@@ -34,6 +34,10 @@
       <div><label>Ping non prima delle <input type="time" name="ping_da"></label><p class="hint">L'orario più presto in cui accetti di far partire la prima finestra da 5h.</p></div>
       <div><button>Salva</button> <span id="esito" role="status"></span></div>
     </form>
+  </section>
+  <section>
+    <h2>Aspetto</h2>
+    <div class="seg" id="tema" role="group" aria-label="Tema"><button type="button" value="">Come il sistema</button><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></div>
   </section>
   <section id="ping">
     <h2>Ping automatico</h2>
@@ -48,6 +52,9 @@
 </main>
 <script>
 const GG = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], SCHT = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const tema = document.getElementById("tema"), mark = () => tema.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.value === (localStorage.tema || "")));
+tema.onclick = ev => { if (ev.target.value === undefined) return; setTema(ev.target.value); mark(); };
+mark();
 const f = document.getElementById("cfg"), esito = document.getElementById("esito");
 
 fetch("/api").then(r => r.json()).then(({ config: cfg, piano }) => {

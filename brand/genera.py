@@ -10,8 +10,8 @@ from pathlib import Path
 OUT = Path(sys.argv[1]); OUT.mkdir(exist_ok=True)
 
 # Palette del marchio
-YELLOW, LIME, GREEN_L, GREEN, CREAM = "#F6E85A", "#CFE84A", "#6FBF4B", "#2F6B3E", "#FFF7D6"
-INK, DARK = "#1F2B22", "#0F1A13"     # inchiostro (testo su chiaro) e notte (fondo scuro)
+YELLOW, SKY, ORANGE, ACCENT, CREAM = "#FFDA44", "#7DD3FC", "#FF8C00", "#F2502A", "#F2F2F2"
+INK, DARK = "#111113", "#0A0A0A"     # inchiostro (testo su chiaro) e notte (fondo scuro)
 
 # ---- Scritta "tempo." disegnata a tratti con estremi tondi (nessun font) ----
 # Leve: R = raggio delle pance (altezza delle lettere), SW = tratto, GAP = spazio tra le lettere,
@@ -70,14 +70,14 @@ def word(ink, dot, x=0, y=0, s=1.0, hl=None, hl_ink=None):
 
 
 # ---- Marchio: una giornata con due fasce di lavoro e la penna sull'ora attuale ----
-def mark(x=0, y=0, s=1.0, sq=GREEN, full=False, rx=14):
+def mark(x=0, y=0, s=1.0, sq=ACCENT, full=False, rx=14):
     """full=True: il quadrato occupa tutti i 64 px (icona app con rx=0, favicon con angoli tondi)."""
     g = f'<g transform="translate({f(x)} {f(y)}) scale({s})">'
     if sq != "none":
         g += (f'<rect x="0" y="0" width="64" height="64" rx="{rx}" fill="{sq}"/>' if full
               else f'<rect x="2" y="2" width="60" height="60" rx="{rx}" fill="{sq}"/>')
     g += (f'<rect x="12" y="15" width="40" height="12" rx="2" fill="{YELLOW}"/>'
-          f'<rect x="12" y="37" width="40" height="12" rx="2" fill="{LIME}"/>'
+          f'<rect x="12" y="37" width="40" height="12" rx="2" fill="{SKY}"/>'
           f'<path d="M38 10v44" stroke="{CREAM}" stroke-width="5" stroke-linecap="round"/>'
           f'<circle cx="38" cy="32" r="5" fill="{CREAM}"/>')
     return g + "</g>"
@@ -116,12 +116,12 @@ def scritta(**w):
 
 
 # Varianti della scritta per fondo: (suffisso, nome, argomenti)
-LIGHT = [("", "Semplice", dict(ink=INK, dot=GREEN)),
-         ("-evidenziatore-giallo", "Evidenziatore giallo", dict(ink=INK, dot=GREEN, hl=YELLOW)),
-         ("-evidenziatore-lime", "Evidenziatore lime", dict(ink=INK, dot=GREEN, hl=LIME))]
+LIGHT = [("", "Semplice", dict(ink=INK, dot=ACCENT)),
+         ("-evidenziatore-giallo", "Evidenziatore giallo", dict(ink=INK, dot=ACCENT, hl=YELLOW)),
+         ("-evidenziatore-azzurro", "Evidenziatore azzurro", dict(ink=INK, dot=ACCENT, hl=SKY))]
 DARKV = [("-negativo", "Semplice", dict(ink=CREAM, dot=YELLOW)),
          ("-negativo-evidenziatore-giallo", "Evidenziatore giallo", dict(ink=CREAM, dot=YELLOW, hl=YELLOW, hl_ink=DARK)),
-         ("-negativo-evidenziatore-verde", "Evidenziatore verde", dict(ink=CREAM, dot=YELLOW, hl=GREEN))]
+         ("-negativo-evidenziatore-arancio", "Evidenziatore arancio", dict(ink=CREAM, dot=YELLOW, hl=ACCENT, hl_ink=DARK))]
 
 # Kit: categoria -> lista di (file, nome, fondo "l"/"d"/"ld", svg)
 KIT = {}
@@ -141,7 +141,7 @@ FAVICON = svg(64, 64, mark(full=True, rx=14))
 KIT["icone"] = [
     ("tempo-favicon.svg", "Favicon (angoli tondi)", "ld", FAVICON),
     ("tempo-icona-app.svg", "Icona app (quadrata, a vivo)", "ld", svg(64, 64, mark(full=True, rx=0))),
-    ("tempo-avatar.svg", "Avatar rotondo", "ld", svg(64, 64, f'<circle cx="32" cy="32" r="32" fill="{GREEN}"/>' + mark(10, 10, 44 / 64, sq="none"))),
+    ("tempo-avatar.svg", "Avatar rotondo", "ld", svg(64, 64, f'<circle cx="32" cy="32" r="32" fill="{ACCENT}"/>' + mark(10, 10, 44 / 64, sq="none"))),
 ]
 
 # Scrive i file e toglie quelli di versioni precedenti che non esistono più
@@ -158,7 +158,7 @@ if len(sys.argv) > 2:
 # ---- Pagina delle linee guida ----
 SECTIONS = [
     ("marchio", "1 · Marchio", "Il segno principale: una giornata d'agenda con le due fasce di lavoro evidenziate "
-     "(mattina gialla, pomeriggio lime) e la penna sull'ora attuale. Uguale su fondo chiaro e scuro."),
+     "(mattina gialla, pomeriggio azzurro) e la penna sull'ora attuale. Uguale su fondo chiaro e scuro."),
     ("orizzontale", "2 · Logo completo orizzontale", "Marchio e scritta affiancati: la versione da usare per prima "
      "(testate, documenti, slide). Le varianti con evidenziatore aggiungono il tratto sotto “tem”."),
     ("verticale", "3 · Logo completo verticale", "Marchio sopra la scritta, per spazi quadrati o stretti (copertine, badge)."),
@@ -169,10 +169,10 @@ SECTIONS = [
 ]
 PALETTE = [
     ("Giallo", YELLOW, "Evidenziatore, fascia del mattino, punto su scuro", INK),
-    ("Lime", LIME, "Fascia del pomeriggio, evidenziatore alternativo su chiaro", INK),
-    ("Verde", GREEN_L, "Accento su fondo scuro (stato “in linea”)", INK),
-    ("Verde bosco", GREEN, "Quadrato del marchio, punto su chiaro, penna su chiaro", CREAM),
-    ("Crema", CREAM, "Carta: fondo chiaro, scritta e penna su scuro", INK),
+    ("Azzurro", SKY, "Fascia del pomeriggio, evidenziatore alternativo su chiaro", INK),
+    ("Arancio", ORANGE, "Accento vivo su fondo scuro, penna dei grafici", INK),
+    ("Arancio Claude", ACCENT, "Quadrato del marchio, punto su chiaro, accento", INK),
+    ("Bianco caldo", CREAM, "Scritta e penna su scuro, carta del tema chiaro", INK),
     ("Inchiostro", INK, "Testo e scritta su chiaro", CREAM),
     ("Notte", DARK, "Fondo scuro", CREAM),
 ]
@@ -214,13 +214,13 @@ sections = "".join(section(*s) for s in SECTIONS)
 <title>Tempo — linee guida del marchio</title>
 <link rel="icon" href="tempo-favicon.svg" type="image/svg+xml">
 <style>
-  :root {{ --paper: #FFFDF5; --page: #FFFFFF; --rule: #E6DDB5; --ink: {INK}; --ink-2: #55604F; --pen: {GREEN}; }}
+  :root {{ --paper: #F6F4F1; --page: #FFFFFF; --rule: #E1DDD6; --ink: {INK}; --ink-2: #52525B; --pen: {ACCENT}; }}
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font: 15px/1.55 system-ui, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); }}
   header {{ background: {DARK}; color: {CREAM}; padding: 48px 32px 40px; }}
   header .wrap {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; }}
   header img {{ height: 72px; }}
-  header p {{ margin: 0; color: #B3BCA8; max-width: 46ch; }}
+  header p {{ margin: 0; color: #A1A1AA; max-width: 46ch; }}
   nav {{ position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--rule); }}
   nav .wrap {{ display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 10px; padding-bottom: 10px; font-size: 14px; }}
   a {{ color: var(--pen); text-underline-offset: 3px; }}
@@ -268,7 +268,7 @@ sections = "".join(section(*s) for s in SECTIONS)
 <main class="wrap">
 {sections}
 <section id="palette"><h2>7 · Palette</h2>
-  <p class="lead">Cinque colori del marchio più inchiostro e notte per testo e fondo scuro. Il giallo e il lime non portano mai testo piccolo; il verde bosco è l'unico verde leggibile come testo sul crema.</p>
+  <p class="lead">Cinque colori del marchio più inchiostro e notte per testo e fondo scuro. Il giallo e l'azzurro non portano mai testo piccolo; l'arancio Claude è l'accento del marchio e di tutta l'interfaccia.</p>
   <ul class="palette">{swatches}</ul>
 </section>
 <section id="font"><h2>8 · Font</h2>
@@ -285,8 +285,8 @@ sections = "".join(section(*s) for s in SECTIONS)
   <div class="rules">
     <div><h3>Area di rispetto</h3><ul><li>Attorno al logo, spazio libero pari almeno a metà del marchio (32 su 64)</li></ul></div>
     <div><h3>Dimensioni minime</h3><ul><li>Marchio e favicon: 16 px</li><li>Logo orizzontale: 96 px di larghezza</li><li>Solo scritta: 64 px di larghezza</li></ul></div>
-    <div><h3>Fondi</h3><ul><li>Versioni normali su crema o bianco</li><li>Versioni “negativo” su notte o verde scuro</li><li>Su foto o fondi colorati: monocromo</li></ul></div>
-    <div><h3>Da non fare</h3><ul><li>Non deformare, ruotare o cambiare i colori</li><li>Non riscrivere “tempo.” con un font</li><li>Non mettere l'evidenziatore giallo con lettere crema</li></ul></div>
+    <div><h3>Fondi</h3><ul><li>Versioni normali su bianco caldo o bianco</li><li>Versioni “negativo” su notte o nero</li><li>Su foto o fondi colorati: monocromo</li></ul></div>
+    <div><h3>Da non fare</h3><ul><li>Non deformare, ruotare o cambiare i colori</li><li>Non riscrivere “tempo.” con un font</li><li>Non mettere l'evidenziatore giallo con lettere chiare</li></ul></div>
   </div>
 </section>
 </main>
