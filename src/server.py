@@ -1,0 +1,169 @@
+"""
+Tempo — server locale (solo libreria standard).
+
+  POST /event   limiti d'uso dal mod tempo (hooks/register.ts)
+  GET  /        pagina con piano e previsione
+  GET  /impostazioni  orario di lavoro
+  GET  /api     configurazione + piano + previsione in JSON
+  POST /config  salva giorni e fasce orarie
+
+Uso: python src/server.py [--port 8766]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import webbrowser
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import tokens
+from plan import best_ping, burn_series, daily_usage, fasce_min, forecast, forecast_5h, hm, rate_today, windows_today
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+CONFIG = DATA / "config.json"
+LAST = DATA / "limits.json"
+STORICO = DATA / "storico.jsonl"  # una riga per misura: {t, kind, pct, resetsAt}
+TOKEN_GIORNI = DATA / "token_giorni.json"  # {data: totali del giorno}, conservato oltre la vita delle trascrizioni
+DEFAULT = {"giorni": [0, 1, 2, 3, 4], "fasce": [["08:30", "13:00"], ["14:30", "17:30"]], "ping_da": "05:00"}
+
+
+def load(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def save(path: Path, obj) -> None:
+    DATA.mkdir(exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2), encoding="utf-8")
+
+
+def record(limits: list[dict], now: str) -> None:
+    """Accoda le misure allo storico, solo se cambiate rispetto all'ultima."""
+    prev = {}
+    for s in load_storico():
+        prev[s["kind"]] = (s["pct"], s["resetsAt"])
+    rows = [{"t": now, "kind": l["kind"], "pct": float(l.get("percentUsed", 0)), "resetsAt": l["resetsAt"]}
+            for l in limits if prev.get(l["kind"]) != (float(l.get("percentUsed", 0)), l["resetsAt"])]
+    if rows:
+        DATA.mkdir(exist_ok=True)
+        with STORICO.open("a", encoding="utf-8") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+
+
+def load_storico() -> list[dict]:
+    # ponytail: rilegge tutto il file a ogni richiesta; poche centinaia di righe
+    # al giorno, se diventa lento tenere solo le ultime settimane.
+    try:
+        return [json.loads(l) for l in STORICO.read_text(encoding="utf-8").splitlines() if l.strip()]
+    except OSError:
+        return []
+
+
+def valid(cfg: dict) -> dict:
+    """La config arriva dalla pagina: controlla prima di salvarla."""
+    giorni = sorted({int(g) for g in cfg["giorni"] if 0 <= int(g) <= 6})
+    out = {"giorni": giorni, "fasce": [[a, b] for a, b in cfg["fasce"]], "ping_da": cfg.get("ping_da", "05:00")}
+    fasce = fasce_min(out)  # solleva se un orario non è HH:MM
+    hm(out["ping_da"])  # idem: un ping_da vuoto romperebbe /api a ogni caricamento
+    sovrapposte = any(fasce[i][1] > fasce[i + 1][0] for i in range(len(fasce) - 1))
+    if not giorni or not fasce or sovrapposte or any(a >= b for a, b in fasce):
+        raise ValueError("config non valida")
+    return out
+
+
+def api() -> dict:
+    cfg = load(CONFIG, DEFAULT)
+    limits = load(LAST, {"rate_limits": [], "ricevuto": None})
+    now = datetime.now().astimezone()
+    storico = load_storico()
+    da = (now - timedelta(days=8)).isoformat()
+    out = {"config": cfg, "piano": best_ping(cfg), "ricevuto": limits["ricevuto"],
+           "storico": [s for s in storico if s["t"] >= da],  # ponytail: confronto tra ISO, stesso fuso
+           "giornaliero": daily_usage(storico)[-14:], "finestre_oggi": windows_today(storico, now)}
+    es = tokens.entries()
+    oggi = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    out["token"] = {"oggi": tokens.total(es, oggi), "giornaliero": tokens.keep(TOKEN_GIORNI, tokens.daily(es))[-30:]}
+    for lim in limits["rate_limits"]:
+        at = datetime.fromisoformat(lim["resetsAt"]).astimezone()
+        pct = float(lim.get("percentUsed", 0))
+        if at <= now:
+            continue  # finestra già ripartita, dato vecchio
+        if lim["kind"] == "seven_day":
+            out["settimana"] = forecast(cfg, pct, at, now)
+            out["settimana"]["ritmo_oggi"] = rate_today(cfg, storico, pct, at, now)
+            out["settimana"]["consumo"] = burn_series(storico, at, now)
+            out["token"]["settimana"] = tokens.total(es, (at - timedelta(days=7)).timestamp())
+        elif lim["kind"] == "five_hour":
+            out["sessione"] = forecast_5h(pct, at, now)
+            out["token"]["sessione"] = tokens.total(es, (at - timedelta(hours=5)).timestamp())
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code: int, body: bytes = b"", ctype: str = "application/json") -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self):
+        return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+
+    def do_GET(self):
+        html = "text/html; charset=utf-8"
+        files = {  # elenco chiuso: niente percorsi arbitrari dal browser
+            "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
+            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+        if self.path in files:
+            name, ctype = files[self.path]
+            self._send(200, (ROOT / "src" / name).read_bytes(), ctype)
+        elif self.path == "/api":
+            self._send(200, json.dumps(api()).encode())
+        else:
+            self._send(404)
+
+    def do_POST(self):
+        try:
+            ev = self._body()
+            if self.path == "/event" and ev.get("hook_event_name") == "RateLimits":
+                now = datetime.now().astimezone().isoformat()
+                save(LAST, {"rate_limits": ev["rate_limits"], "ricevuto": now})
+                record(ev["rate_limits"], now)
+            elif self.path == "/config":
+                save(CONFIG, valid(ev))
+            else:
+                return self._send(404)
+            self._send(204)
+        except Exception as e:
+            self._send(400, json.dumps({"errore": str(e)}).encode())
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=8766)
+    ap.add_argument("--no-browser", action="store_true")
+    args = ap.parse_args()
+    url = f"http://127.0.0.1:{args.port}/"
+    # Su Windows SO_REUSEADDR lascia aprire più server sulla stessa porta:
+    # ogni avvio ne aggiungeva uno e le richieste finivano a caso su copie vecchie.
+    ThreadingHTTPServer.allow_reuse_address = False
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    except OSError:  # già in esecuzione: apri quello
+        if not args.no_browser:
+            webbrowser.open(url)
+        raise SystemExit
+    print("Tempo su", url)
+    if not args.no_browser:
+        webbrowser.open(url)
+    srv.serve_forever()

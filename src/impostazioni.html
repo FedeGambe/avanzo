@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impostazioni · Tempo</title>
+<style>
+  /* Stessa palette "agenda settimanale" della dashboard */
+  :root { color-scheme: light; --paper: #f4f6f9; --page: #ffffff; --rule: #d5dce4; --ink: #16202b; --ink-2: #4f5d6b; --pen: #1f4fb8; --on-pen: #ffffff; --hl-strong: rgb(243 211 74 / .6); --ok: #23784a; --bad: #c0262d; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --paper: #0f1620; --page: #172130; --rule: #2a3747; --ink: #e6ecf3; --ink-2: #9aa8b8; --pen: #8aa8ff; --on-pen: #0f1620; --hl-strong: rgb(226 194 58 / .32); --ok: #5cc28a; --bad: #ff7a7f; } }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; accent-color: var(--pen); }
+  ::selection { background: var(--hl-strong); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 3px; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 24px 40px; display: grid; gap: 20px; }
+  header { display: flex; align-items: baseline; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  header a { margin-left: auto; color: var(--pen); font-size: 14px; text-underline-offset: 3px; }
+  h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 17px; font-weight: 700; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); letter-spacing: -.01em; }
+  section { background: var(--page); border: 1px solid var(--rule); border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgb(16 24 40 / .04); }
+  form { display: grid; gap: 16px; } label { margin-right: 12px; white-space: nowrap; }
+  input[type=time] { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }
+  .hint { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
+  button { font: inherit; font-weight: 600; padding: 6px 18px; border-radius: 6px; border: 1px solid var(--pen); background: var(--pen); color: var(--on-pen); cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  pre { margin: 10px 0 0; padding: 8px 10px; overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; }
+  code { font: 12px/1.5 ui-monospace, Consolas, monospace; }
+  p { margin: 0; } p + p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Impostazioni</h1><a href="/">← Dashboard</a></header>
+  <section>
+    <h2>Orario di lavoro</h2>
+    <form id="cfg">
+      <div><div id="giorni"></div><p class="hint">Giorni in cui lavori: contano per budget e previsione settimanale.</p></div>
+      <div><div id="fasce"></div><p class="hint">Lascia vuota la seconda fascia se fai orario continuato.</p></div>
+      <div><label>Ping non prima delle <input type="time" name="ping_da"></label><p class="hint">L'orario più presto in cui accetti di far partire la prima finestra da 5h.</p></div>
+      <div><button>Salva</button> <span id="esito" role="status"></span></div>
+    </form>
+  </section>
+  <section id="ping">
+    <h2>Ping automatico</h2>
+    <p>Fa partire la prima finestra da 5h all'orario consigliato, nei giorni di lavoro. Usa l'Utilità di pianificazione di Windows: il PC deve essere acceso. Incolla il comando in un terminale:</p>
+    <pre><code id="cmd">Caricamento…</code></pre>
+    <p class="hint">L'orario segue il piano di oggi: se cambi fasce o giorni, ricrea l'attività.</p>
+  </section>
+  <section>
+    <h2>Dati</h2>
+    <p>I token sono letti dalle trascrizioni di Claude Code e salvati per giorno in <code>data/</code>: restano anche quando Claude Code cancella le trascrizioni.</p>
+  </section>
+</main>
+<script>
+const GG = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"], SCHT = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+const f = document.getElementById("cfg"), esito = document.getElementById("esito");
+
+fetch("/api").then(r => r.json()).then(({ config: cfg, piano }) => {
+  document.getElementById("cmd").textContent = `schtasks /create /tn ClaudePing /sc weekly /d ${cfg.giorni.map(g => SCHT[g]).join(",")} /st ${piano.ping} /tr "claude -p ciao"`;
+  document.getElementById("giorni").innerHTML = GG.map((g, i) => `<label><input type="checkbox" name="g" value="${i}" ${cfg.giorni.includes(i) ? "checked" : ""}> ${g}</label>`).join("");
+  document.getElementById("fasce").innerHTML = [0, 1].map(i => `<div>Fascia ${i + 1}: <input type="time" name="s${i}" value="${cfg.fasce[i]?.[0] ?? ""}"> – <input type="time" name="e${i}" value="${cfg.fasce[i]?.[1] ?? ""}"></div>`).join("");
+  f.ping_da.value = cfg.ping_da;
+});
+
+f.onsubmit = async ev => {
+  ev.preventDefault();
+  const body = {
+    giorni: [...f.querySelectorAll("[name=g]:checked")].map(x => +x.value),
+    fasce: [0, 1].map(i => [f["s" + i].value, f["e" + i].value]).filter(([a, b]) => a && b),
+    ping_da: f.ping_da.value,
+  };
+  const r = await fetch("/config", { method: "POST", body: JSON.stringify(body) });
+  esito.className = r.ok ? "ok" : "bad";
+  esito.textContent = r.ok ? "Salvato." : "Configurazione non valida: controlla che le fasce non si sovrappongano.";
+};
+</script>
+</body>
+</html>

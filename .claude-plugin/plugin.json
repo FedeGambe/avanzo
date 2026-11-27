@@ -1,0 +1,15 @@
+{
+  "name": "tempo",
+  "version": "0.1.1",
+  "author": { "name": "Federico Gamberini" },
+  "license": "MIT",
+  "description": "Invia i limiti d'uso (5h e 7g) a Tempo in locale",
+  "userConfig": {
+    "monitor_url": {
+      "type": "string",
+      "title": "Indirizzo del monitor",
+      "description": "Dove gira src/server.py",
+      "default": "http://127.0.0.1:8766/event"
+    }
+  }
+}

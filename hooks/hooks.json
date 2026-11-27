@@ -1,0 +1,4 @@
+{
+  "description": "Hooks module della mod tempo",
+  "modules": ["./register.ts"]
+}
