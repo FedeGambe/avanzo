@@ -120,7 +120,8 @@ class Handler(BaseHTTPRequestHandler):
         html = "text/html; charset=utf-8"
         files = {  # elenco chiuso: niente percorsi arbitrari dal browser
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
+            "/logo.svg": ("logo.svg", "image/svg+xml")}
         path = self.path.split("?")[0]  # /?check e simili: la query non cambia il file
         if path in files:
             name, ctype = files[path]

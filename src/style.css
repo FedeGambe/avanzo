@@ -1,20 +1,23 @@
-/* Palette "agenda settimanale": carta grigio-azzurra, inchiostro, penna blu per il reale,
-   matita per proiezioni e budget, evidenziatore sulle ore di lavoro, rosso solo per lo sforamento. */
+/* Palette Tempo (prova "prato"): carta crema, inchiostro verde-nero, penna verde bosco per il reale,
+   evidenziatore giallo sulle ore di lavoro (come le fasce del logo), matita per proiezioni e budget;
+   stato: verde in linea, arancio attenzione, rosso solo per lo sforamento. */
 :root {
   color-scheme: light;
-  --paper: #f4f6f9; --page: #ffffff; --rule: #d5dce4; --rule-soft: #e7ecf1;
-  --ink: #16202b; --ink-2: #4f5d6b;
-  --pen: #1f4fb8; --on-pen: #ffffff; --pencil: #7a8694;
-  --hl: rgb(243 211 74 / .35); --hl-strong: rgb(243 211 74 / .6);
-  --ok: #23784a; --warn: #a86200; --bad: #c0262d;
+  --paper: #fff7d6; --page: #fffdf5; --rule: #e6ddb5; --rule-soft: #f1eacb;
+  --ink: #1f2b22; --ink-2: #55604f;
+  --pen: #2f6b3e; --on-pen: #fff7d6; --pencil: #8a8f78;
+  --hl: rgb(246 232 90 / .5); --hl-strong: rgb(246 232 90 / .8);
+  --ok: #2f6b3e; --warn: #b54708; --bad: #c0262d;
+  --brand: #2f6b3e;
 }
 @media (prefers-color-scheme: dark) { :root {
   color-scheme: dark;
-  --paper: #0f1620; --page: #172130; --rule: #2a3747; --rule-soft: #212d3c;
-  --ink: #e6ecf3; --ink-2: #9aa8b8;
-  --pen: #8aa8ff; --on-pen: #0f1620; --pencil: #8a97a8;
-  --hl: rgb(255 222 90 / .08); --hl-strong: rgb(255 222 90 / .26);
-  --ok: #5cc28a; --warn: #e0a03a; --bad: #ff7a7f;
+  --paper: #0f1a13; --page: #16241b; --rule: #2a3b2f; --rule-soft: #1f2e24;
+  --ink: #fff7d6; --ink-2: #b3bca8;
+  --pen: #cfe84a; --on-pen: #0f1a13; --pencil: #8d9a88;
+  --hl: rgb(246 232 90 / .1); --hl-strong: rgb(246 232 90 / .24);
+  --ok: #6fbf4b; --warn: #f38744; --bad: #ff7a85;
+  --brand: #f6e85a;
 } }
 
 * { box-sizing: border-box; }
@@ -27,12 +30,14 @@ a { color: var(--pen); text-underline-offset: 3px; }
 main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); }
 header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 header h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
+header h1.brand { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
+header h1.brand span { color: var(--brand); }
 header nav { margin-left: auto; font-size: 14px; }
 #verdict { margin: 0; font-size: 15px; color: var(--ink-2); }
 #verdict b { font-weight: 650; } #verdict .sep { color: var(--rule); }
 #fresh { color: var(--ink-2); font-size: 14px; }
 
-section { background: var(--page); border: 1px solid var(--rule); border-radius: 16px; padding: 18px 20px 14px; min-width: 0; box-shadow: 0 1px 2px rgb(16 24 40 / .04); }
+section { background: var(--page); border: 1px solid var(--rule); border-radius: 16px; padding: 18px 20px 14px; min-width: 0; box-shadow: 0 1px 2px rgb(31 43 34 / .05); }
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

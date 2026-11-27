@@ -28,7 +28,7 @@ Ragiona sulle ore di lavoro dell'utente, non sul tempo di calendario: budget, ri
 - Dati reali solo dall'uso dell'utente; nessun dato inventato.
 
 ## Brand Commitments
-Nessun marchio. Non deve somigliare al look di Anthropic/Claude (crema + terracotta).
+Marchio Tempo (logo e palette in DESIGN.md). Non deve somigliare al look di Anthropic/Claude (crema + terracotta).
 
 ## Product Principles
 1. Leggibile in due secondi: stato prima dei dettagli.

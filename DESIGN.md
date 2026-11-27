@@ -1,26 +1,40 @@
 # Design: agenda settimanale
 
-La dashboard è una pagina d'agenda da ufficio: carta grigio-azzurra, inchiostro,
-penna blu per ciò che è successo, matita per ciò che è previsto, evidenziatore
-sulle ore di lavoro (il budget esiste solo lì), rosso solo quando si sfora.
+La dashboard è una pagina d'agenda da ufficio: carta crema, inchiostro verde-nero,
+penna verde bosco per ciò che è successo, matita per ciò che è previsto,
+evidenziatore giallo sulle ore di lavoro (il budget esiste solo lì), rosso solo quando si sfora.
+
+## Marchio
+
+- **Logo (direzione B):** `src/logo.svg`, quadrato verde bosco con due fasce (mattina gialla, pomeriggio lime)
+  e la penna crema sull'ora attuale; uguale nei due temi.
+- **Scritta:** `tempo.` minuscola, disegnata a tratti con estremi tondi (nessun font), punto in `--brand`.
+- **Solo scritta (direzione A):** `tempo.` con l'evidenziatore giallo sotto "tem", quando non si vuole il marchio.
+- **Kit:** tutte le versioni (orizzontale, verticale, monocromo, negativo, favicon, icona app, avatar) in `brand/`,
+  generate da `brand/genera.py`; foglio di prova in `brand/index.html`.
+- Palette del marchio: giallo `#F6E85A`, lime `#CFE84A`, verde `#6FBF4B`, verde bosco `#2F6B3E`, crema `#FFF7D6`.
 
 ## Palette
 
+I cinque colori del marchio più un inchiostro verde-nero e neutri della stessa famiglia.
+In chiaro il verde `#6FBF4B` non regge come testo sul crema (2.1:1): "in linea" usa il verde bosco della penna.
+
 | Token | Ruolo | Chiaro | Scuro |
 |---|---|---|---|
-| `--paper` | sfondo pagina | `#F4F6F9` | `#0F1620` (copertina blu notte) |
-| `--page` | superficie sezioni | `#FFFFFF` | `#172130` |
-| `--rule` | bordi, separatori | `#D5DCE4` | `#2A3747` |
-| `--rule-soft` | griglia grafici, separatori KPI | `#E7ECF1` | `#212D3C` |
-| `--ink` | testo principale | `#16202B` | `#E6ECF3` |
-| `--ink-2` | testo secondario, etichette | `#4F5D6B` | `#9AA8B8` |
-| `--pen` | dati reali, barre, link, azioni | `#1F4FB8` | `#8AA8FF` |
-| `--on-pen` | testo su `--pen` | `#FFFFFF` | `#0F1620` |
-| `--pencil` | budget, finestre consigliate | `#7A8694` | `#8A97A8` |
-| `--hl` | ore di lavoro (evidenziatore) | `#F3D34A` al 35% | `#FFDE5A` all'8% |
-| `--ok` | in linea | `#23784A` | `#5CC28A` |
-| `--warn` | attenzione (≥80% al reset) | `#A86200` | `#E0A03A` |
-| `--bad` | sforamento, limite 100% | `#C0262D` | `#FF7A7F` |
+| `--paper` | sfondo pagina | `#FFF7D6` | `#0F1A13` |
+| `--page` | superficie sezioni | `#FFFDF5` | `#16241B` |
+| `--rule` | bordi, separatori | `#E6DDB5` | `#2A3B2F` |
+| `--rule-soft` | griglia grafici, separatori KPI | `#F1EACB` | `#1F2E24` |
+| `--ink` | testo principale | `#1F2B22` | `#FFF7D6` |
+| `--ink-2` | testo secondario, etichette | `#55604F` | `#B3BCA8` |
+| `--pen` | dati reali, barre, link, azioni | `#2F6B3E` | `#CFE84A` |
+| `--on-pen` | testo su `--pen` | `#FFF7D6` | `#0F1A13` |
+| `--pencil` | budget, finestre consigliate (solo linee, mai testo) | `#8A8F78` | `#8D9A88` |
+| `--hl` | ore di lavoro (evidenziatore) | `#F6E85A` al 50% | `#F6E85A` al 10% |
+| `--ok` | in linea | `#2F6B3E` | `#6FBF4B` |
+| `--warn` | attenzione (≥80% al reset) | `#B54708` | `#F38744` |
+| `--bad` | sforamento, limite 100% | `#C0262D` | `#FF7A85` |
+| `--brand` | punto di `tempo.`, mai testo né dati | `#2F6B3E` | `#F6E85A` |
 
 Tutto il testo rispetta WCAG AA su `--page` e `--paper` in entrambi i temi.
 L'evidenziatore non porta mai testo.
