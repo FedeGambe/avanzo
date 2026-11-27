@@ -1,11 +1,11 @@
-/* Palette Tempo: carta chiara appena gialla (non crema), inchiostro verde-nero, penna color inchiostro
+/* Palette Tempo: carta quasi bianca con un filo di verde (non crema), inchiostro verde-nero, penna color inchiostro
    petrolio per il reale (distinta dal verde di stato), evidenziatore giallo sulle ore di lavoro (come le
    fasce del logo), matita per proiezioni e budget; stato: verde in linea, arancio attenzione, rosso sforamento. */
 :root {
   color-scheme: light;
-  --paper: #f6f6ec; --page: #fdfdf8; --rule: #dcdcc8; --rule-soft: #ebebdc;
+  --paper: #f4f6f1; --page: #fcfdfb; --rule: #d6dbd0; --rule-soft: #e7ebe3;
   --ink: #1f2b22; --ink-2: #55604f;
-  --pen: #1f4a5a; --on-pen: #fdfdf8; --pencil: #7f846c;
+  --pen: #1f4a5a; --on-pen: #fcfdfb; --pencil: #7f846c;
   --hl: rgb(246 232 90 / .38); --hl-strong: rgb(246 232 90 / .8);
   --ok: #2f6b3e; --warn: #b54708; --bad: #c0262d;
   --brand: #2f6b3e;
@@ -15,12 +15,13 @@
   --paper: #0f1a13; --page: #16241b; --rule: #2a3b2f; --rule-soft: #1f2e24;
   --ink: #fff7d6; --ink-2: #b3bca8;
   --pen: #cfe84a; --on-pen: #0f1a13; --pencil: #8d9a88;
-  --hl: rgb(246 232 90 / .08); --hl-strong: rgb(246 232 90 / .24);
-  --ok: #5fd0a0; --warn: #f38744; --bad: #ff7a85;
+  --hl: rgb(246 232 90 / .13); --hl-strong: rgb(246 232 90 / .34);
+  --ok: #4fc8d0; --warn: #f38744; --bad: #ff7a85;
   --brand: #f6e85a;
 } }
 
 * { box-sizing: border-box; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html { scrollbar-color: var(--rule) var(--paper); }
 body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); font-variant-numeric: tabular-nums; }
 ::selection { background: var(--hl-strong); color: var(--ink); }
@@ -73,8 +74,8 @@ svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(
 .ch .now { stroke: var(--ink); stroke-width: 1; opacity: .45; }
 .ch polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ch .reale { stroke: var(--pen); } .ch circle.reale { fill: var(--pen); stroke: var(--page); stroke-width: 2; }
-.ch .proiez { stroke: var(--pen); stroke-dasharray: 5 4; opacity: .75; }
-.ch .budget { stroke: var(--pencil); stroke-dasharray: 1.5 3.5; stroke-width: 1.5; }
+.ch .proiez { stroke: var(--pen); stroke-dasharray: 8 4; stroke-width: 1.5; }
+.ch .budget { stroke: var(--pencil); stroke-dasharray: 1 4; stroke-width: 1.5; }
 .ch circle.proiez, .ch circle.budget { fill: var(--page); stroke-dasharray: none; opacity: 1; }
 .ch .hov line { stroke: var(--ink); opacity: .3; }
 .ch .hit { fill: transparent; cursor: crosshair; }
@@ -89,7 +90,7 @@ svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(
 .ch path.consumo.area { fill: var(--pen); fill-opacity: .1; stroke: none; }
 .ch path.consumo.over { stroke: var(--warn); }
 .ch circle.consumo { fill: var(--pen); stroke: var(--page); stroke-width: 2; }
-.off-consumo svg .consumo { display: none; } .off-consumo .lg[data-cls=consumo] { opacity: .5; text-decoration: line-through; }
+.off-consumo svg .consumo { display: none; } .off-consumo .lg[data-cls=consumo] { opacity: .7; text-decoration: line-through; border-style: dashed; }
 .wide { grid-column: 1 / -1; }
 /* Sezioni affiancate alte uguali: il grafico prende lo spazio che resta (altezza misurata in JS) */
 section:has(.chart) { display: flex; flex-direction: column; }
@@ -104,16 +105,19 @@ section:has(.chart) { display: flex; flex-direction: column; }
 .lg { font: inherit; color: var(--ink-2); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
 .lg:hover { border-color: var(--pencil); color: var(--ink); }
 .sw { display: inline-block; width: 18px; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--pen); }
-.sw.proiez { border-top-style: dashed; opacity: .8; } .sw.budget { border-top: 2px dotted var(--pencil); }
+.sw.proiez { border-top-style: dashed; } .sw.budget { border-top: 2px dotted var(--pencil); }
 .sw.work { border: 0; height: 10px; width: 14px; background: var(--hl-strong); }
 .sw.gap { border: 0; height: 10px; width: 14px; background: repeating-linear-gradient(45deg, var(--pencil) 0 1.5px, transparent 1.5px 5px); }
 .leg .more { margin-left: auto; }
 .off-reale svg .reale, .off-proiez svg .proiez, .off-budget svg .budget { display: none; }
-.off-reale .lg[data-cls=reale], .off-proiez .lg[data-cls=proiez], .off-budget .lg[data-cls=budget] { opacity: .5; text-decoration: line-through; }
+/* il punto "finisce verso" appartiene alla proiezione: sparisce con lei */
+.off-proiez svg .mark, .off-proiez svg .mark-stem, .off-proiez svg .mark-lab { display: none; }
+.off-reale .lg[data-cls=reale], .off-proiez .lg[data-cls=proiez], .off-budget .lg[data-cls=budget] { opacity: .7; text-decoration: line-through; border-style: dashed; }
 
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .seg button { font: 13px system-ui, sans-serif; color: var(--ink-2); background: none; border: 0; padding: 4px 12px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--rule); }
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
 .seg button[aria-pressed=true] { background: var(--pen); color: var(--on-pen); }
 
 /* Timeline della giornata: ore di lavoro evidenziate su tutta l'altezza */
