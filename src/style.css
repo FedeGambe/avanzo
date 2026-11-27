@@ -1,12 +1,12 @@
-/* Palette Tempo (prova "prato"): carta crema, inchiostro verde-nero, penna verde bosco per il reale,
-   evidenziatore giallo sulle ore di lavoro (come le fasce del logo), matita per proiezioni e budget;
-   stato: verde in linea, arancio attenzione, rosso solo per lo sforamento. */
+/* Palette Tempo: carta chiara appena gialla (non crema), inchiostro verde-nero, penna color inchiostro
+   petrolio per il reale (distinta dal verde di stato), evidenziatore giallo sulle ore di lavoro (come le
+   fasce del logo), matita per proiezioni e budget; stato: verde in linea, arancio attenzione, rosso sforamento. */
 :root {
   color-scheme: light;
-  --paper: #fff7d6; --page: #fffdf5; --rule: #e6ddb5; --rule-soft: #f1eacb;
+  --paper: #f6f6ec; --page: #fdfdf8; --rule: #dcdcc8; --rule-soft: #ebebdc;
   --ink: #1f2b22; --ink-2: #55604f;
-  --pen: #2f6b3e; --on-pen: #fff7d6; --pencil: #8a8f78;
-  --hl: rgb(246 232 90 / .5); --hl-strong: rgb(246 232 90 / .8);
+  --pen: #1f4a5a; --on-pen: #fdfdf8; --pencil: #7f846c;
+  --hl: rgb(246 232 90 / .38); --hl-strong: rgb(246 232 90 / .8);
   --ok: #2f6b3e; --warn: #b54708; --bad: #c0262d;
   --brand: #2f6b3e;
 }
@@ -15,8 +15,8 @@
   --paper: #0f1a13; --page: #16241b; --rule: #2a3b2f; --rule-soft: #1f2e24;
   --ink: #fff7d6; --ink-2: #b3bca8;
   --pen: #cfe84a; --on-pen: #0f1a13; --pencil: #8d9a88;
-  --hl: rgb(246 232 90 / .1); --hl-strong: rgb(246 232 90 / .24);
-  --ok: #6fbf4b; --warn: #f38744; --bad: #ff7a85;
+  --hl: rgb(246 232 90 / .08); --hl-strong: rgb(246 232 90 / .24);
+  --ok: #5fd0a0; --warn: #f38744; --bad: #ff7a85;
   --brand: #f6e85a;
 } }
 
@@ -31,11 +31,11 @@ main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; display: grid
 header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 header h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
 header h1.brand { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
-header h1.brand span { color: var(--brand); }
-header nav { margin-left: auto; font-size: 14px; }
+header h1.brand span { color: var(--brand); margin-left: -8px; } /* il punto attaccato alla parola, oltre il gap del flex */
+header nav { font-size: 14px; }
 #verdict { margin: 0; font-size: 15px; color: var(--ink-2); }
 #verdict b { font-weight: 650; } #verdict .sep { color: var(--rule); }
-#fresh { color: var(--ink-2); font-size: 14px; }
+#fresh { color: var(--ink-2); font-size: 14px; margin-left: auto; }
 
 section { background: var(--page); border: 1px solid var(--rule); border-radius: 16px; padding: 18px 20px 14px; min-width: 0; box-shadow: 0 1px 2px rgb(31 43 34 / .05); }
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
@@ -43,7 +43,7 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; displ
 .ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tips { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--rule-soft); padding: 12px 0 0; margin: 12px 0 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
 .tips b { color: var(--ink); font-weight: 600; }
-.tips[hidden] { display: none; } .tips p { margin: 0; } .tips .ico { stroke: var(--warn); margin-top: 2px; }
+.tips[hidden] { display: none; } .tips p { margin: 0; } .tips .ico { stroke: var(--ink-2); margin-top: 2px; }
 .meta { font-size: 13px; color: var(--ink-2); }
 .status { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
 /* Verdetto: la risposta a "ci sto dentro?" è la cosa più grande della sezione, l'azione sotto */
@@ -62,25 +62,27 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; displ
 .kpi .s { font-size: 12.5px; color: var(--ink-2); }
 .meter { height: 5px; background: var(--rule-soft); border-radius: 3px; margin-top: 5px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--pen); border-radius: 3px; }
-.meter.bad i { background: var(--bad); }
+.meter.warn i { background: var(--warn); } .meter.bad i { background: var(--bad); }
 
 /* Grafici */
 svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(--ink-2); display: block; }
 .ch .grid { stroke: var(--rule-soft); } .ch .day { stroke: var(--rule); }
 .ch .work { fill: var(--hl); } .ch .work.strip { fill: var(--hl-strong); }
-.ch .hatch { stroke: var(--rule); stroke-width: 2; }
+.ch .hatch { stroke: var(--pencil); stroke-width: 1.5; }
 .ch .lim { stroke: var(--bad); stroke-dasharray: 2 3; opacity: .7; }
 .ch .now { stroke: var(--ink); stroke-width: 1; opacity: .45; }
 .ch polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ch .reale { stroke: var(--pen); } .ch circle.reale { fill: var(--pen); stroke: var(--page); stroke-width: 2; }
 .ch .proiez { stroke: var(--pen); stroke-dasharray: 5 4; opacity: .75; }
-.ch .budget { stroke: var(--pencil); stroke-dasharray: 1.5 3.5; stroke-width: 2; }
+.ch .budget { stroke: var(--pencil); stroke-dasharray: 1.5 3.5; stroke-width: 1.5; }
 .ch circle.proiez, .ch circle.budget { fill: var(--page); stroke-dasharray: none; opacity: 1; }
 .ch .hov line { stroke: var(--ink); opacity: .3; }
 .ch .hit { fill: transparent; cursor: crosshair; }
 .ch rect.b { fill: var(--pen); } .ch rect.b:hover { opacity: .75; }
 .ch .ref { stroke: var(--pencil); stroke-dasharray: 1.5 3.5; stroke-width: 2; } .ch .ref-lab { fill: var(--ink-2); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 3px; }
-.ch circle.mark { fill: var(--bad); stroke: var(--page); stroke-width: 2; }
+.ch circle.mark { fill: var(--bad); stroke: var(--page); stroke-width: 2; } .ch circle.mark.warn { fill: var(--warn); }
+.ch .mark-stem { stroke: var(--bad); stroke-dasharray: 2 3; } .ch .mark-stem.warn { stroke: var(--warn); }
+.ch .mark-lab.warn { fill: var(--warn); }
 .ch .mark-lab { fill: var(--bad); font-weight: 600; paint-order: stroke; stroke: var(--page); stroke-width: 3px; }
 .sw.over { border-top-color: var(--warn); }
 .ch path.consumo { fill: none; stroke: var(--pen); stroke-width: 2; stroke-linejoin: round; }
@@ -93,7 +95,10 @@ svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(
 section:has(.chart) { display: flex; flex-direction: column; }
 .chart { flex: 1; min-height: 264px; }
 .chart:not(:has(svg)) { display: grid; place-items: center; padding: 0 24px; text-align: center; font-size: 14px; color: var(--ink-2); text-wrap: balance; }
-.ch .vlab { fill: var(--ink-2); }
+.ch .vlab { fill: var(--ink-2); } .ch .unit { fill: var(--ink-2); paint-order: stroke; stroke: var(--page); stroke-width: 3px; }
+/* tastiera: area dei dati e barre a fuoco */
+.ch .hit:focus-visible { outline: none; stroke: var(--pen); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ch rect.b:focus-visible { outline: none; stroke: var(--ink); stroke-width: 2; }
 
 .leg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
 .lg { font: inherit; color: var(--ink-2); background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 2px 10px; cursor: pointer; }
@@ -101,7 +106,7 @@ section:has(.chart) { display: flex; flex-direction: column; }
 .sw { display: inline-block; width: 18px; vertical-align: middle; margin-right: 6px; border-top: 2px solid var(--pen); }
 .sw.proiez { border-top-style: dashed; opacity: .8; } .sw.budget { border-top: 2px dotted var(--pencil); }
 .sw.work { border: 0; height: 10px; width: 14px; background: var(--hl-strong); }
-.sw.gap { border: 0; height: 10px; width: 14px; background: repeating-linear-gradient(45deg, var(--rule) 0 2px, transparent 2px 5px); }
+.sw.gap { border: 0; height: 10px; width: 14px; background: repeating-linear-gradient(45deg, var(--pencil) 0 1.5px, transparent 1.5px 5px); }
 .leg .more { margin-left: auto; }
 .off-reale svg .reale, .off-proiez svg .proiez, .off-budget svg .budget { display: none; }
 .off-reale .lg[data-cls=reale], .off-proiez .lg[data-cls=proiez], .off-budget .lg[data-cls=budget] { opacity: .5; text-decoration: line-through; }
@@ -109,19 +114,24 @@ section:has(.chart) { display: flex; flex-direction: column; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
 .seg button { font: 13px system-ui, sans-serif; color: var(--ink-2); background: none; border: 0; padding: 4px 12px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--rule); }
-.seg button[aria-pressed=true] { background: var(--ink); color: var(--page); }
+.seg button[aria-pressed=true] { background: var(--pen); color: var(--on-pen); }
 
 /* Timeline della giornata: ore di lavoro evidenziate su tutta l'altezza */
 .plan { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 14px; }
 .plan .v { font-size: 20px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
 .plan .s { font-size: 13px; color: var(--ink-2); }
-.tl { position: relative; height: 66px; margin-top: 16px; border-bottom: 1px solid var(--rule); }
+.plan .plan-2 { align-self: end; display: grid; gap: 2px; } .plan .plan-2 b { color: var(--ink); font-weight: 600; }
+.tl { position: relative; height: 66px; margin-top: 24px; border-bottom: 1px solid var(--rule); }
 .tl .work { position: absolute; top: 0; bottom: 0; background: var(--hl); border-radius: 2px; }
 .tl .blk { position: absolute; height: 22px; border-radius: 4px; font-size: 11.5px; line-height: 22px; padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: default; }
 .tl .real { top: 8px; background: var(--pen); color: var(--on-pen); font-weight: 600; }
 .tl .win { top: 36px; background: var(--page); color: var(--ink); border: 1px dashed var(--pencil); line-height: 20px; }
 .tl .blk:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tl .blk.tight { color: transparent; }
+/* adesso: la penna sull'ora attuale, come nel logo */
+.tl .now { position: absolute; top: -2px; bottom: -1px; width: 0; border-left: 2px solid var(--pen); z-index: 1; pointer-events: none; }
+.tl .now span { position: absolute; top: -17px; left: 0; transform: translateX(-50%); font-size: 11px; color: var(--ink-2); white-space: nowrap; }
+.tl .work:focus-visible { outline-offset: -2px; }
 .hours { position: relative; height: 18px; font-size: 11px; color: var(--ink-2); }
 .hours span { position: absolute; transform: translateX(-50%); top: 2px; }
 

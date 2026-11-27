@@ -10,8 +10,13 @@ const f1 = v => (+v).toLocaleString("it", { maximumFractionDigits: 1 });
 // Previsioni oneste: orari arrotondati ai 5 minuti e percentuali intere, sempre con "verso"/"circa".
 const r5 = iso => { const t = new Date(iso); t.setMinutes(Math.round(t.getMinutes() / 5) * 5, 0, 0); return t; };
 const verso = iso => hhmm(r5(iso)), versoGiorno = iso => when(r5(iso));
+// Un solo modello di colore per ogni ritmo: dove arrivi al reset se tieni quel ritmo per le ore di lavoro rimaste.
+// fino a 100% in linea, fino a 110% attenzione (sforamento piccolo), oltre rosso.
+const stateAt = p => p <= 100 ? "ok" : p <= 110 ? "warn" : "bad";
+const weekState = (w, rate) => stateAt(w.pct + rate * w.ore_lavoro_rimaste);
+const punti = v => `${f1(v)} ${Math.abs(v - 1) < .05 ? "punto" : "punti"}`;
 const nice = x => { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= x); };
-const meter = (p, bad) => `<div class="meter${bad ? " bad" : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
+const meter = (p, state) => `<div class="meter${state && state !== "ok" ? " " + state : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
 const L = 44, R = 12, TOP = 14, B = 24, MINH = 230;
 // Disegna il grafico alto quanto lo spazio libero nel contenitore (el._avail, misurato in charts()):
 // primo disegno, misura quanto occupano legenda e margini, poi ridisegna correggendo l'altezza.
@@ -46,6 +51,9 @@ document.addEventListener("focusin", e => {
   showTip({ clientX: r.left, clientY: r.bottom - 8 }, el.dataset.tip);
 });
 document.addEventListener("focusout", () => { tip.hidden = true; });
+
+// Zone aria-live: riscritte solo quando il contenuto cambia, così lo screen reader non ripete lo stesso verdetto ogni minuto.
+function setLive(id, html) { const el = $(id); if (el._html !== html) { el._html = html; el.innerHTML = html; } }
 
 // Ridisegna senza perdere il focus: ogni elemento che può averlo porta data-k, ritrovato dopo il ridisegno.
 function keepFocus(fn) {
@@ -131,12 +139,12 @@ function smoothPath(P) {
 // ref = {v, label}: linea di riferimento (il budget). gaps: buchi tratteggiati, le serie s.gappy si interrompono.
 // marks = [{t, v, label}]: punto evidenziato (quando finisce il limite). strip: ore di lavoro come striscia sull'asse.
 const lines = (el, o) => fitted(el, () => drawLines(el, o));
-function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt = null, ref = null, gaps = [], marks = [], strip = false, label = "" }) {
+function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt = null, ref = null, gaps = [], marks = [], strip = false, label = "", unit = "" }) {
   const H = el._h;
   const W = width(el), vals = series.flatMap(s => s.pts.map(p => p[1]));
   const step = yfmt && nice(Math.max(...vals, ref?.v || 0, 1e-9) * 1.15 / 4); // 15% di margine sopra il picco
-  const ymax = yfmt ? step * 4 : Math.max(100, ...vals);
-  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => TOP + (1 - v / ymax) * (H - TOP - B);
+  const ymax = yfmt ? step * 4 : 105; // ponytail: oltre il 100% il limite è finito, basta vedere che lo supera
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => TOP + (1 - Math.min(v, ymax) / ymax) * (H - TOP - B);
   const now = Date.now(), hatch = `hatch-${el.id}`;
   let g = `<defs><pattern id="${hatch}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>`;
   g += bands.map(([s, e]) => strip
@@ -145,6 +153,7 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
   g += gaps.map(([a, b]) => `<rect class="gap" fill="url(#${hatch})" x="${X(Math.max(a, x0))}" y="${TOP}" width="${Math.max(0, X(Math.min(b, x1)) - X(Math.max(a, x0)))}" height="${H - TOP - B}"/>`).join("");
   const gridV = yfmt ? [0, 1, 2, 3, 4].map(i => i * step) : [0, 25, 50, 75];
   g += gridV.map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${yfmt ? yfmt(v) : v + "%"}</text>`).join("");
+  if (unit) g += `<text class="unit" x="${L + 4}" y="${TOP + 11}">${unit}</text>`; // dentro l'area, sotto la riga più alta: non tocca le etichette dell'asse
   if (!yfmt) g += `<line class="lim" x1="${L}" x2="${W - R}" y1="${Y(100)}" y2="${Y(100)}"/><text x="${L - 8}" y="${Y(100) + 4}" text-anchor="end">100%</text>`;
   if (ref) g += `<line class="ref" x1="${L}" x2="${W - R}" y1="${Y(ref.v)}" y2="${Y(ref.v)}"/><text class="ref-lab" x="${W - R}" y="${Y(ref.v) - 5}" text-anchor="end">${ref.label}</text>`;
   g += days.map(t => `<line class="day" x1="${X(t)}" x2="${X(t)}" y1="${TOP}" y2="${H - B}"/>`).join("");
@@ -165,15 +174,16 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
           })()
         : `<polyline class="${s.cls}" points="${seg.map(([t, v]) => `${X(t)},${Y(v)}`).join(" ")}"/>`;
     }
-    if (s.dots) g += s.pts.map(([t, v]) => `<circle class="${s.cls}" cx="${X(t)}" cy="${Y(v)}" r="3.5"/>`).join("");
+    if (s.dots) g += (Array.isArray(s.dots) ? s.dots : s.pts).map(([t, v]) => `<circle class="${s.cls}" cx="${X(t)}" cy="${Y(v)}" r="3.5"/>`).join("");
   }
   if (ref && series.some(s => s.overRef)) g += `<clipPath id="cp-${el.id}"><rect x="0" y="0" width="${W}" height="${Y(ref.v)}"/></clipPath>`;
   g += marks.filter(m => m.t > x0 && m.t < x1).map(m => {
-    const x = X(m.t), anchor = x > W * .75 ? "end" : x < W * .25 ? "start" : "middle";
-    return `<circle class="mark" cx="${x}" cy="${Y(m.v)}" r="4.5"/><text class="mark-lab" x="${x}" y="${Y(m.v) - 9}" text-anchor="${anchor}">${m.label}</text>`;
+    const x = X(m.t), left = x > (L + W - R) / 2, c = m.cls || "bad";
+    return `<line class="mark-stem ${c}" x1="${x}" x2="${x}" y1="${TOP + 2}" y2="${Y(m.v)}"/><circle class="mark ${c}" cx="${x}" cy="${Y(m.v)}" r="4.5"/>`
+      + `<text class="mark-lab ${c}" x="${x + (left ? -6 : 6)}" y="${TOP + 12}" text-anchor="${left ? "end" : "start"}">${m.label}</text>`;
   }).join("");
   g += `<g class="hov" visibility="hidden"><line y1="${TOP}" y2="${H - B}"/>${series.map(s => `<circle class="${s.cls}" r="5"/>`).join("")}</g>`;
-  g += `<rect class="hit" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/>`;
+  g += `<rect class="hit" tabindex="0" data-k="${el.id}:hit" role="img" aria-label="Valori del grafico: usa le frecce sinistra e destra" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/>`;
   const legend = [
     ...series.map(s => `<button type="button" class="lg" data-cls="${s.cls}" data-k="${el.id}:${s.cls}" aria-pressed="${!el.classList.contains("off-" + s.cls)}"><i class="sw ${s.cls}"></i>${s.name}</button>`),
     ref ? `<span><i class="sw budget"></i>${ref.label}</span>` : "",
@@ -186,9 +196,24 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
 
   const svg = el.querySelector("svg"), hov = svg.querySelector(".hov"), cross = hov.querySelector("line"), dots = hov.querySelectorAll("circle");
   const snap = (x1 - x0) * 14 / (W - L - R);
-  svg.querySelector(".hit").onmousemove = e => {
+  const hit = svg.querySelector(".hit");
+  hit.onmousemove = e => {
     const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
-    const t = x0 + (px - L) / (W - L - R) * (x1 - x0);
+    showAt(x0 + (px - L) / (W - L - R) * (x1 - x0), e);
+  };
+  // tastiera: istanti di tutte le serie visibili, in ordine; ←/→ passano al precedente/successivo
+  const times = [...new Set(series.flatMap(s => s.pts.map(p => p[0])))].filter(t => t >= x0 && t <= x1).sort((a, b) => a - b);
+  hit.onkeydown = e => {
+    if (!times.length || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const i = el._ki ?? times.findIndex(t => t > Date.now()); // si parte da adesso, non dalla fine della proiezione
+    el._ki = e.key === "Home" ? 0 : e.key === "End" ? times.length - 1 : Math.max(0, Math.min(times.length - 1, i + (e.key === "ArrowRight" ? 1 : -1)));
+    const r = svg.getBoundingClientRect(), t = times[el._ki];
+    showAt(t, { clientX: r.left + X(t) / W * r.width, clientY: r.top + TOP + 8 });
+  };
+  hit.onblur = () => { hov.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  function showAt(t, e) {
+    const px = X(t);
     const inWork = bands.some(([s, e2]) => t >= s && t < e2), gap = inGap(gaps, t);
     const rows = [`<b>${fmt(t)}</b> <span class="q">${inWork ? "· in orario di lavoro" : ""}</span>`];
     series.forEach((s, i) => {
@@ -203,8 +228,8 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
     cross.setAttribute("x1", px); cross.setAttribute("x2", px);
     hov.setAttribute("visibility", "visible");
     showTip(e, rows.join("<br>"));
-  };
-  svg.querySelector(".hit").onmouseleave = () => { hov.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  }
+  hit.onmouseleave = () => { hov.setAttribute("visibility", "hidden"); tip.hidden = true; };
 }
 
 // Barre per giorno: rows = [{data, v, tip}], fmt formatta il valore.
@@ -223,10 +248,11 @@ function drawBars(el, rows, fmt, unit, label) {
     const w = Math.min(36, bw * .62), x = L + i * bw + (bw - w) / 2;
     const d = r.v - avg, cmp = n > 1 ? `<br><span class='q'>${d >= 0 ? "+" : "−"}${fmt(Math.abs(d))} rispetto alla media (${fmt(avg)})</span>` : "";
     const lab = (n - 1 - i) % every === 0;
-    return `<rect class="b" x="${x}" y="${Y(r.v)}" width="${w}" height="${Math.max(1, Y(0) - Y(r.v))}" rx="2" data-tip="<b>${new Date(T(r.data)).toLocaleDateString("it", { weekday: "long", day: "numeric", month: "long" })}</b><br>${fmt(r.v)} ${unit}${r.tip || ""}${cmp}"/>
+    return `<rect class="b" tabindex="0" data-k="${el.id}:${r.data}" x="${x}" y="${Y(r.v)}" width="${w}" height="${Math.max(1, Y(0) - Y(r.v))}" rx="2" data-tip="<b>${new Date(T(r.data)).toLocaleDateString("it", { weekday: "long", day: "numeric", month: "long" })}</b><br>${fmt(r.v)} ${unit}${r.tip || ""}${cmp}"/>
       ${lab ? `<text x="${x + w / 2}" y="${H - 7}" text-anchor="middle">${day(T(r.data))}</text>` : ""}`;
   }).join("");
-  el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}</svg>`;
+  const summary = `${label}: ${n} ${n === 1 ? "giorno" : "giorni"}, ultimo ${fmt(rows.at(-1).v)} ${unit}, media ${fmt(avg)}`;
+  el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" role="group" aria-label="${summary}">${g}</svg>`;
 }
 
 // Punti bruciati nell'ultima ora, a ogni aggiornamento, contro il budget orario attuale.
@@ -243,17 +269,17 @@ function burn(d) {
     ticks = Array.from({ length: Math.floor((x1 - h0) / 36e5) + 1 }, (_, i) => h0 + i * 36e5).map(t => [t, hhmm(t)]);
     fmt = hhmm;
   } else {
-    x1 = now; x0 = T(w.reset) - 7 * 864e5;
+    x1 = now; x0 = Math.max(T(w.reset) - 7 * 864e5, all[0][0] - 18e5);
     const m0 = new Date(x0).setHours(0, 0, 0, 0), mids = Array.from({ length: 9 }, (_, i) => m0 + i * 864e5);
     ticks = mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]);
     days = mids.filter(t => t > x0 && t < x1);
     fmt = t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   }
   const pts = all.filter(p => p[0] >= x0 && p[0] <= x1), cur = all.at(-1)[1];
-  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps,
+  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, unit: "punti/h", bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps,
     label: `Ritmo di consumo, ${burnMode === "oggi" ? "oggi" : "settimana"}: ${f1(cur)} punti nell'ultima ora, budget ${f1(budget)} punti/h`,
     ref: { v: budget, label: `budget ${f1(budget)} punti/h` },
-    series: [{ cls: "consumo", name: "punti/h nell'ultima ora", pts, smooth: true, area: true, overRef: true, gappy: true, fmt: v => `${f1(v)} punti/h` }] });
+    series: [{ cls: "consumo", name: "ultima ora (punti/h)", pts, smooth: true, area: true, overRef: true, gappy: true, fmt: v => `${f1(v)} punti/h` }] });
 
   // Frase: oggi = ritmo adesso e tendenza; settimana = picco e buchi. Sopra il budget è ambra: il rosso è solo per il limite che finisce.
   if (burnMode === "settimana") {
@@ -265,8 +291,10 @@ function burn(d) {
   const before = [...all].reverse().find(p => p[0] <= now - 18e5)?.[1];
   const trend = before == null ? "" : Math.abs(cur - before) < .5 ? ", stabile nell'ultima mezz'ora"
     : `, ${cur > before ? "in aumento" : "in calo"} nell'ultima mezz'ora (era ${f1(before)})`;
-  const vsB = cur > budget ? ` <b class="warn">Sopra il budget di ${f1(cur - budget)} punti/h.</b>` : ` <b class="ok">Entro il budget di ${f1(budget)} punti/h.</b>`;
-  $("burn-msg").innerHTML = `Nell'ultima ora hai bruciato <b>${f1(cur)} punti</b>${trend}.${vsB}`;
+  const st = weekState(w, cur);
+  const vsB = cur <= budget ? ` <b class="ok">Entro il budget di ${f1(budget)} punti/h.</b>`
+    : ` <b class="${st}">Sopra il budget di ${f1(cur - budget)} punti/h${st === "bad" ? ": a questo ritmo il limite finisce prima del reset" : ""}.</b>`;
+  $("burn-msg").innerHTML = `Ultima ora: <b>${punti(cur)}</b>${trend}.${vsB}`;
 }
 document.querySelectorAll("[data-burn]").forEach(b => b.onclick = () => {
   burnMode = b.dataset.burn;
@@ -304,7 +332,8 @@ function history(d) {
   }
   const rows = (d.giornaliero || []).map(r => ({ data: r.data, v: r.punti }));
   $("hist-msg").textContent = "Punti del limite settimanale consumati ogni giorno.";
-  rows.length ? bars(el, rows, f1, "punti", "Punti settimanali per giorno") : el.textContent = "Servono almeno due misure.";
+  rows.length >= 3 ? bars(el, rows, f1, "punti", "Punti settimanali per giorno")
+    : el.textContent = `Servono almeno 3 giorni con misure per un confronto: per ora ${rows.length === 1 ? "ce n'è 1" : `ce ne sono ${rows.length}`}.`;
 }
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
   histMode = b.dataset.mode;
@@ -325,6 +354,7 @@ function drawCharts(d) {
   if (w) {
     const x1 = T(w.reset), x0 = x1 - 7 * 864e5;
     const reale = st.filter(r => r.kind === "seven_day" && same(r, w.reset)).map(r => [T(r.t), r.pct]);
+    const wLine = reale.length ? [...reale, [Date.now(), reale.at(-1)[1]]] : reale;
     // ponytail: giorni da 24h, l'ora legale sposta l'etichetta di un'ora
     const m0 = new Date(x0).setHours(0, 0, 0, 0);
     const mids = Array.from({ length: 9 }, (_, i) => m0 + i * 864e5);
@@ -332,27 +362,27 @@ function drawCharts(d) {
       x0, x1, fmt: t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
       ticks: mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]),
       days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), gaps: dataGaps(st, w.reset),
-      marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, label: `finisce verso ${versoGiorno(w.esaurito_il)}` }] : [],
+      marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, cls: stateAt(w.previsto_al_reset), label: `finisce verso ${versoGiorno(w.esaurito_il)}` }] : [],
       label: `Settimana: usato ${pc(w.pct)}, ${w.esaurito_il ? `a questo ritmo finisce verso ${versoGiorno(w.esaurito_il)}` : `al reset circa ${Math.round(w.previsto_al_reset)}%`}`,
       series: [
-        { cls: "budget", name: "budget fino al reset", pts: w.curva.map(c => [T(c[0]), c[2]]) },
-        { cls: "proiez", name: "proiezione", pts: w.curva.map(c => [T(c[0]), c[1]]) },
-        { cls: "reale", name: "reale", pts: reale, dots: true, gappy: true },
+        { cls: "budget", name: "budget fino al reset", pts: w.curva.map(c => [T(c[0]), c[2]]), fmt: v => `circa ${Math.round(v)}%` },
+        { cls: "proiez", name: "proiezione", pts: w.curva.map(c => [T(c[0]), c[1]]), fmt: v => `circa ${Math.round(v)}%` },
+        { cls: "reale", name: "reale", pts: wLine, dots: reale, gappy: true },
       ],
     });
   }
   if (s) {
     const x1 = T(s.reset), x0 = x1 - 5 * 36e5;
     const reale = st.filter(r => r.kind === "five_hour" && same(r, s.reset)).map(r => [T(r.t), r.pct]);
-    const lastPt = reale.at(-1) ?? [Date.now(), s.pct];
+    const now = Date.now(), lastPt = [now, reale.at(-1)?.[1] ?? s.pct]; // la proiezione parte da adesso, non dall'ultimo dato
     lines($("ch-sess"), {
       x0, x1, fmt: hhmm, bands: workBands(cfg, x0, x1), strip: true,
       ticks: Array.from({ length: 6 }, (_, i) => x0 + i * 36e5).map(t => [t, hhmm(t)]),
-      marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, label: `finisce verso le ${verso(s.esaurito_il)}` }] : [],
+      marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, cls: "bad", label: `finisce verso le ${verso(s.esaurito_il)}` }] : [],
       label: `Sessione 5h: usato ${pc(s.pct)}, ${s.esaurito_il ? `a questo ritmo finisce verso le ${verso(s.esaurito_il)}` : `al reset circa ${Math.round(s.al_reset)}%`}`,
       series: [
-        { cls: "proiez", name: "proiezione", pts: [lastPt, [x1, s.al_reset]] },
-        { cls: "reale", name: "reale", pts: reale, dots: true, gappy: true },
+        { cls: "proiez", name: "proiezione", pts: [lastPt, [x1, s.al_reset]], fmt: v => `circa ${Math.round(v)}%` },
+        { cls: "reale", name: "reale", pts: reale.length ? [...reale, lastPt] : reale, dots: reale, gappy: true },
       ],
     });
   }
@@ -372,6 +402,7 @@ function freshness(iso) {
 // Minuti dalla mezzanotte di oggi (0 se l'istante è di ieri).
 const minToday = iso => { const t = new Date(iso), m0 = new Date(t).setHours(0, 0, 0, 0); return t.toDateString() === new Date().toDateString() ? (t - m0) / 6e4 : 0; };
 const fmtMin = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.round(m % 60)).padStart(2, "0")}`;
+const dur = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, "0")} min` : `${Math.round(m)} min`;
 const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
 
 function timeline(cfg, piano, reali) {
@@ -383,9 +414,11 @@ function timeline(cfg, piano, reali) {
   const work = (s, e) => cfg.fasce.reduce((t, [fs, fe]) => t + Math.max(0, Math.min(e, min(fe)) - Math.max(s, min(fs))), 0);
   const blk = (cls, i, s, e, tipHtml, text) => `<div class="blk ${cls}" tabindex="0" data-k="tl:${cls}:${i}" style="${pos(s, e)}" data-tip="${tipHtml}">${text}</div>`;
   $("tl").innerHTML =
-    cfg.fasce.map(([s, e]) => `<div class="work" style="${pos(min(s), min(e))}" data-tip="<b>Orario di lavoro</b><br>${s}–${e}"></div>`).join("") +
+    cfg.fasce.map(([s, e], i) => `<div class="work" tabindex="0" data-k="tl:work:${i}" style="${pos(min(s), min(e))}" data-tip="<b>Orario di lavoro</b><br>${s}–${e}"></div>`).join("") +
     real.map(([s, e], i) => blk("real", i, s, e, `<b>Finestra reale di oggi</b><br>${fmtMin(s)}–${fmtMin(e)} (circa)<br>${f1(work(s, e) / 60)} h in orario di lavoro`, `${fmtMin(s)}–${fmtMin(e)} reale`)).join("") +
     piano.finestre.map((w, i) => blk("win", i, min(w.inizio), min(w.fine), `<b>Finestra consigliata</b><br>${w.inizio}–${w.fine}<br>${f1(w.lavoro_min / 60)} h in orario di lavoro`, `${w.inizio}–${w.fine} · ${f1(w.lavoro_min / 60)} h`)).join("");
+  const nm = nowMin();
+  if (nm > a && nm < b) $("tl").insertAdjacentHTML("beforeend", `<div class="now" style="left:${P(nm)}%"><span>adesso</span></div>`);
   // testo dei blocchi nascosto quando non entra: resta nel tooltip
   $("tl").querySelectorAll(".blk").forEach(el => el.classList.toggle("tight", el.scrollWidth > el.clientWidth + 1));
   // ore nello stesso formato dei grafici, diradate per stare ad almeno 48px
@@ -404,18 +437,17 @@ const verdict = (cls, head, rest) => `<b class="${cls}">${head}</b>${rest}`;
 function week(d) {
   const w = d.settimana, tok = d.token || {};
   if (!w) return;
-  const oggi = w.ritmo_oggi, tpp = tokPerPoint(d);
-  // ritmo sopra il budget: ambra; rosso solo se a questo ritmo il limite finisce prima del reset
-  const rateCls = oggi == null ? "" : oggi <= w.budget_ora ? "ok" : w.esaurito_il ? "bad" : "warn";
+  const oggi = w.ritmo_oggi, st = stateAt(w.previsto_al_reset);
+  const why = `In base al ritmo medio della settimana (${f1(w.ritmo_ora)} punti/h contro un budget di ${f1(w.budget_ora)}).`;
   $("week-meta").textContent = `reset ${when(w.reset)}`;
-  $("week-msg").innerHTML = w.esaurito_il
-    ? verdict("bad", `A questo ritmo il limite finisce verso ${versoGiorno(w.esaurito_il)}.`, ` Per arrivare al reset resta sotto il ${pc(w.a_fine_oggi_max)} a fine giornata.`)
-    : verdict("ok", `A questo ritmo arrivi al reset con circa il ${Math.round(w.previsto_al_reset)}%.`, ` Ore di lavoro: ${w.ore_lavoro_fatte} fatte, ${w.ore_lavoro_rimaste} rimaste.`);
+  setLive("week-msg", w.esaurito_il
+    ? verdict(st, `A questo ritmo il limite finisce verso ${versoGiorno(w.esaurito_il)}.`, ` ${why} Per arrivare al reset resta sotto il ${Math.floor(w.a_fine_oggi_max)}% a fine giornata.`)
+    : verdict("ok", `A questo ritmo arrivi al reset con circa il ${Math.round(w.previsto_al_reset)}%.`, ` Ore di lavoro: ${w.ore_lavoro_fatte} fatte, ${w.ore_lavoro_rimaste} rimaste.`));
   $("week-kpi").innerHTML = [
-    kpi("w-usato", "Usato", pc(w.pct), "", `tetto a fine oggi ${pc(w.a_fine_oggi_max)}`, meter(w.pct, w.esaurito_il)),
+    kpi("w-usato", "Usato", pc(w.pct), "", `massimo stasera ${Math.floor(w.a_fine_oggi_max)}%`, meter(w.pct, st)),
     kpi("w-budget", "Budget", f1(w.budget_ora), "punti/h", "per ora di lavoro"),
-    kpi("w-ritmo", "Ritmo oggi", oggi == null ? "–" : f1(oggi), oggi == null ? "" : "punti/h", `budget ${f1(w.budget_ora)} punti/h`, "", rateCls),
-    tok.settimana ? kpi("w-token", "Token", tk(tok.settimana.totale), "", tpp.avg ? `circa ${tk(tpp.avg)} per punto` : "", "", "", tokTip("Token dal reset settimanale", tok.settimana)) : "",
+    kpi("w-ritmo", "Media oggi", oggi == null ? "–" : f1(oggi), oggi == null ? "" : "punti/h", "nelle ore di lavoro di oggi", "", oggi == null ? "" : weekState(w, oggi)),
+    tok.settimana ? kpi("w-token", "Token", tk(tok.settimana.totale), "", "dal reset settimanale", "", "", tokTip("Token dal reset settimanale", tok.settimana)) : "",
   ].join("");
 }
 
@@ -426,14 +458,17 @@ function session(d) {
   $("sess-meta").textContent = `reset ${hhmm(s.reset)} · tra ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`}`;
   // ritmo massimo per arrivare al reset senza finire: punti rimasti diviso ore rimaste
   const maxRate = left > 0 ? Math.max(0, 100 - s.pct) / (left / 60) : 0;
-  $("sess-msg").innerHTML = s.esaurito_il
+  setLive("sess-msg", s.esaurito_il
     ? verdict("bad", `A questo ritmo finisce verso le ${verso(s.esaurito_il)}, prima del reset.`, ` Per arrivare alle ${hhmm(s.reset)} resta sotto ${f1(maxRate)} punti/h, oppure fermati: alle ${hhmm(s.reset)} riparte da zero.`)
-    : verdict("ok", `A questo ritmo arrivi al reset con circa il ${Math.round(s.al_reset)}%.`, ` Alle ${hhmm(s.reset)} riparte da zero.`);
+    : verdict("ok", `A questo ritmo arrivi al reset con circa il ${Math.round(s.al_reset)}%.`, ` Alle ${hhmm(s.reset)} riparte da zero.`));
   const start = reali.length ? T(reali.at(-1)) : T(s.reset) - 5 * 36e5;
   $("sess-kpi").innerHTML = [
-    kpi("s-usato", "Usato", pc(s.pct), "", `reset ${hhmm(s.reset)}`, meter(s.pct, s.esaurito_il)),
+    kpi("s-usato", "Usato", pc(s.pct), "", `reset ${hhmm(s.reset)}`, meter(s.pct, s.esaurito_il && "bad")),
     kpi("s-reset", "Al reset", `${Math.round(s.al_reset)}%`, "", "stima a questo ritmo", "", s.al_reset >= 100 ? "bad" : s.al_reset >= 80 ? "warn" : ""),
-    kpi("s-inizio", "Iniziata", hhmm(start), "", `consigliato ${d.piano.ping} (circa)`),
+    kpi("s-inizio", "Iniziata", hhmm(start), "", (() => {
+      const m = minToday(new Date(start).toISOString()), f = d.piano.finestre.reduce((b, x) => Math.abs(min(x.inizio) - m) < Math.abs(min(b.inizio) - m) ? x : b);
+      return `finestra consigliata ${f.inizio}`;
+    })()),
     tok.sessione ? kpi("s-token", "Token", tk(tok.sessione.totale), "", tok.oggi ? `oggi ${tk(tok.oggi.totale)}` : "", "", "", tokTip("Token in questa finestra", tok.sessione)) : "",
   ].join("");
 }
@@ -442,24 +477,29 @@ function session(d) {
 function headline(d) {
   const w = d.settimana, s = d.sessione, next = d.piano.finestre.find(f => min(f.inizio) > nowMin());
   const parts = [
-    w && (w.esaurito_il ? `<b class="bad">Settimana: finisce verso ${versoGiorno(w.esaurito_il)}</b>` : `<b class="ok">Settimana in linea</b>`),
+    w && (w.esaurito_il ? `<b class="${stateAt(w.previsto_al_reset)}">Settimana: finisce verso ${day(r5(w.esaurito_il))}</b>` : `<b class="ok">Settimana in linea</b>`),
     s && (s.esaurito_il ? `<b class="bad">Sessione: finisce verso le ${verso(s.esaurito_il)}</b>` : `<b class="ok">Sessione in linea</b>`),
-    next && `prossima finestra consigliata ${next.inizio}`,
+    next && `prossima finestra ${next.inizio}`,
   ].filter(Boolean);
-  $("verdict").innerHTML = parts.join(`<span class="sep" aria-hidden="true"> · </span>`);
+  setLive("verdict", parts.join(`<span class="sep" aria-hidden="true"> · </span>`));
 }
 
 function render(d) {
   const { config: cfg, piano } = d, reali = d.finestre_oggi || [];
   keepFocus(() => {
-    $("ping").textContent = piano.ping;
-    $("plan-meta").textContent = `${piano.finestre.length} finestre da 5h in orario (senza ping: ${piano.finestre_senza_ping})`;
-    if (reali.length) {
-      const diff = Math.round(minToday(reali[0]) - min(piano.ping));
-      $("real").textContent = hhmm(reali[0]);
-      $("real-txt").innerHTML = `iniziata oggi (circa), ${diff === 0 ? "in linea col consigliato" : `${Math.abs(diff)} min ${diff > 0 ? "dopo" : "prima"} del consigliato`}`
-        + (reali.length > 1 ? `<br>poi: ${reali.slice(1).map(hhmm).join(", ")}` : "");
-    }
+    // valore principale = la prossima cosa da fare: il ping se la giornata non è iniziata, poi la prossima finestra
+    const nm = nowMin(), next = piano.finestre.find(f => min(f.inizio) > nm);
+    const [v, txt] = !reali.length && nm < min(piano.ping) ? [piano.ping, `ping consigliato · tra ${dur(min(piano.ping) - nm)}`]
+      : next ? [next.inizio, `prossima finestra consigliata · tra ${dur(min(next.inizio) - nm)}`]
+      : ["–", "nessun'altra finestra consigliata oggi"];
+    $("next").textContent = v; $("next-txt").textContent = txt;
+    $("ping-txt").innerHTML = `ping consigliato <b>${piano.ping}</b>`;
+    $("plan-meta").textContent = `Con il ping ${piano.finestre.length} finestre da 5h coprono l'orario di lavoro, senza ${piano.finestre_senza_ping}`;
+    const diff = reali.length ? Math.round(minToday(reali[0]) - min(piano.ping)) : 0;
+    $("real-txt").innerHTML = reali.length
+      ? `prima sessione oggi <b>${hhmm(reali[0])}</b> (circa), ${diff === 0 ? "in linea col ping" : `${Math.abs(diff)} min ${diff > 0 ? "dopo" : "prima"} del ping`}`
+        + (reali.length > 1 ? ` · poi ${reali.slice(1).map(hhmm).join(", ")}` : "")
+      : "nessuna sessione oggi";
     timeline(cfg, piano, reali);
     freshness(d.ricevuto);
     headline(d);
