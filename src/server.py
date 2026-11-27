@@ -39,8 +39,7 @@ def load(path: Path, default):
 
 
 def save(path: Path, obj) -> None:
-    DATA.mkdir(exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2), encoding="utf-8")
+    tokens.write_atomic(path, json.dumps(obj, indent=2))
 
 
 def record(limits: list[dict], now: str) -> None:
