@@ -31,8 +31,8 @@ a { color: var(--pen); text-underline-offset: 3px; }
 main { max-width: 1480px; margin: 0 auto; padding: 18px 24px 40px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); }
 header { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 header h1 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
-header h1.brand { align-self: center; display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.03em; }
-header h1.brand span { color: var(--brand); margin-left: -8px; } /* il punto attaccato alla parola, oltre il gap del flex */
+/* logo del kit (brand/): marchio + scritta disegnata a tratti, versione negativa nel tema scuro */
+header h1.brand { align-self: center; margin: 0; line-height: 0; } header h1.brand img { display: block; height: 28px; width: auto; }
 header nav { font-size: 14px; }
 #verdict { margin: 0; font-size: 15px; color: var(--ink-2); }
 #verdict b { font-weight: 650; } #verdict .sep { color: var(--rule); }
@@ -73,7 +73,8 @@ svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(
 .ch .lim { stroke: var(--bad); stroke-dasharray: 2 3; opacity: .7; }
 .ch .now { stroke: var(--ink); stroke-width: 1; opacity: .45; }
 .ch polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.ch .reale { stroke: var(--pen); } .ch circle.reale { fill: var(--pen); stroke: var(--page); stroke-width: 2; }
+.ch .reale { stroke: var(--pen); } .ch circle.reale { fill: var(--pen); stroke: none; }
+.ch .hov circle { stroke: var(--page); stroke-width: 2; }
 .ch .proiez { stroke: var(--pen); stroke-dasharray: 8 4; stroke-width: 1.5; }
 .ch .budget { stroke: var(--pencil); stroke-dasharray: 1 4; stroke-width: 1.5; }
 .ch circle.proiez, .ch circle.budget { fill: var(--page); stroke-dasharray: none; opacity: 1; }
@@ -89,7 +90,7 @@ svg.ch { width: 100%; height: auto; margin-top: 8px; font-size: 11px; fill: var(
 .ch path.consumo { fill: none; stroke: var(--pen); stroke-width: 2; stroke-linejoin: round; }
 .ch path.consumo.area { fill: var(--pen); fill-opacity: .1; stroke: none; }
 .ch path.consumo.over { stroke: var(--warn); }
-.ch circle.consumo { fill: var(--pen); stroke: var(--page); stroke-width: 2; }
+.ch circle.consumo { fill: var(--pen); stroke: none; }
 .off-consumo svg .consumo { display: none; } .off-consumo .lg[data-cls=consumo] { opacity: .7; text-decoration: line-through; border-style: dashed; }
 .wide { grid-column: 1 / -1; }
 /* Sezioni affiancate alte uguali: il grafico prende lo spazio che resta (altezza misurata in JS) */

@@ -192,7 +192,10 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
           })()
         : `<polyline class="${s.cls}" points="${seg.map(([t, v]) => `${X(t)},${Y(v)}`).join(" ")}"/>`;
     }
-    if (s.dots) g += (Array.isArray(s.dots) ? s.dots : s.pts).map(([t, v]) => `<circle class="${s.cls}" cx="${X(t)}" cy="${Y(v)}" r="3.5"/>`).join("");
+    // pallini diradati: almeno 6px tra uno e l'altro, così le misure fitte non diventano una macchia
+    let lastDot = -1e9;
+    if (s.dots) g += (Array.isArray(s.dots) ? s.dots : s.pts).filter(([t]) => { const x = X(t); if (x - lastDot < 6) return false; lastDot = x; return true; })
+      .map(([t, v]) => `<circle class="${s.cls}" cx="${X(t)}" cy="${Y(v)}" r="3"/>`).join("");
   }
   if (ref && series.some(s => s.overRef)) g += `<clipPath id="cp-${el.id}"><rect x="0" y="0" width="${W}" height="${Y(ref.v)}"/></clipPath>`;
   g += marks.filter(m => m.t > x0 && m.t < x1).map(m => {

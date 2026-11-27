@@ -6,7 +6,7 @@ evidenziatore giallo sulle ore di lavoro (il budget esiste solo lì), rosso solo
 
 ## Marchio
 
-- **Logo (direzione B):** `src/logo.svg`, quadrato verde bosco con due fasce (mattina gialla, pomeriggio lime)
+- **Logo (direzione B):** `brand/tempo-marchio.svg`; nella dashboard `brand/tempo-orizzontale.svg` (negativo nel tema scuro) e come favicon `brand/tempo-favicon.svg`, serviti direttamente da `brand/`; quadrato verde bosco con due fasce (mattina gialla, pomeriggio lime)
   e la penna crema sull'ora attuale; uguale nei due temi.
 - **Scritta:** `tempo.` minuscola, disegnata a tratti con estremi tondi (nessun font), punto in `--brand`.
 - **Solo scritta (direzione A):** `tempo.` con l'evidenziatore giallo sotto "tem", quando non si vuole il marchio.
