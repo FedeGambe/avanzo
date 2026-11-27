@@ -134,7 +134,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             ev = self._body()
-            if self.path == "/event" and ev.get("hook_event_name") == "RateLimits":
+            # ponytail: anche "/" — un monitor_url senza /event faceva perdere i dati in silenzio
+            if self.path in ("/event", "/") and ev.get("hook_event_name") == "RateLimits":
                 now = datetime.now().astimezone().isoformat()
                 save(LAST, {"rate_limits": ev["rate_limits"], "ricevuto": now})
                 record(ev["rate_limits"], now)
