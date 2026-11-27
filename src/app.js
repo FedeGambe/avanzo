@@ -86,6 +86,19 @@ function segments(pts, gaps) {
   return out.filter(s => s.length);
 }
 
+// Self-check dei buchi: apri /?check e leggi la console ("check ok" oppure l'errore).
+if (location.search === "?check") {
+  const h = n => new Date(Date.UTC(2026, 10, 26, n)).toISOString(), R = h(200);
+  const st = [[8, 10], [9, 11], [15, 11], [20, 14], [21, 15]].map(([t, pct]) => ({ kind: "seven_day", resetsAt: R, t: h(t), pct }));
+  st.push({ kind: "five_hour", resetsAt: R, t: h(12), pct: 50 }); // altre finestre non contano
+  const g = dataGaps(st, R), ok = (c, m) => { if (!c) throw new Error("check fallito: " + m); };
+  ok(g.length === 1 && g[0][0] === T(h(15)) && g[0][1] === T(h(20)), "solo 15→20 è un buco (9→15 senza aumento non lo è)");
+  const pts = [8, 9, 15, 17, 20, 21].map(n => [T(h(n)), n]), segs = segments(pts, g);
+  ok(segs.length === 2 && segs[0].length === 3 && segs[1].length === 2, "la serie si spezza al buco e perde il punto dentro (17)");
+  ok(segments(pts, []).length === 1, "senza buchi la serie resta intera");
+  console.log("check ok");
+}
+
 // Valore della serie al tempo t: interpolato tra due punti, oppure il punto più vicino entro `snap` ms.
 function at(pts, t, snap) {
   for (let i = 1; i < pts.length; i++) {

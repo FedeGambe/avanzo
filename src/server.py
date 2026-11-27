@@ -121,8 +121,9 @@ class Handler(BaseHTTPRequestHandler):
         files = {  # elenco chiuso: niente percorsi arbitrari dal browser
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
-        if self.path in files:
-            name, ctype = files[self.path]
+        path = self.path.split("?")[0]  # /?check e simili: la query non cambia il file
+        if path in files:
+            name, ctype = files[path]
             self._send(200, (ROOT / "src" / name).read_bytes(), ctype)
         elif self.path == "/api":
             self._send(200, json.dumps(api()).encode())
