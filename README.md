@@ -1,6 +1,24 @@
-# Avanzo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/completo/avanzo-completo-su-scuro.svg">
+    <img alt="Avanzo" src="brand/logo/completo/avanzo-completo-su-chiaro.svg" width="320">
+  </picture>
+</p>
 
-Local dashboard for your Claude Code usage limits. It shows how much of the 5-hour session window and the weekly limit is left, whether your pace fits the budget over your **working hours** (not calendar time), when each window will run out, when to open the first session so the 5h windows line up with your day, and how many tokens you used (per day, project, model, tool).
+<p align="center"><b>How much is left?</b> A local dashboard for your Claude Code limits.</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-E8743B">
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3b82f6">
+  <img alt="Local only" src="https://img.shields.io/badge/data-100%25%20local-2f9e6b">
+</p>
+
+Avanzo shows:
+
+- **What is left** of the 5-hour session window and the weekly limit.
+- **Your pace** against the budget, measured over your **working hours**, not calendar time.
+- **When each window runs out**, and when to open the first session so the 5h windows line up with your day.
+- **Token usage** per day, project, model and tool.
 
 Everything stays on your machine: a small Python server on `127.0.0.1:8766`, no accounts, no cloud. The only network call is the public LiteLLM price table (cached 24 h) used for cost estimates.
 

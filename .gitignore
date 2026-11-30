@@ -1,9 +1,5 @@
 data/
 __pycache__/
 .playwright-mcp/
-.impeccable/hook.cache.json
-.impeccable/live/
+.impeccable/
 src/.impeccable/
-.impeccable/critique/
-.impeccable/surfaces/
-.impeccable/questions/
