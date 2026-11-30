@@ -17,7 +17,13 @@ function weekView(w) {
 // "il 46%" ma "l'88%", "l'11%", "l'1%": articolo davanti ai numeri che iniziano per vocale
 const ilPc = n => `${n === 1 || n === 11 || String(n)[0] === "8" ? "l'" : "il "}${n}%`;
 const punti = v => `${f1(v)} ${Math.abs(v - 1) < .05 ? "punto" : "punti"}`;
-const meter = (p, state) => `<div class="meter${state && state !== "ok" ? " " + state : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
+// reset/len: la barra grigia segna dove saresti a orologio (uso lineare sull'intera finestra, ore di lavoro ignorate)
+const meter = (p, state, reset, len) => {
+  const m = `<div class="meter${state && state !== "ok" ? " " + state : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
+  if (!reset) return m;
+  const at = Math.max(0, Math.min(100, 100 - (T(reset) - Date.now()) / len * 100));
+  return `<div class="mk">${m}<b style="left:${at}%" title="Uso lineare a orologio: ${Math.round(at)}%"></b></div>`;
+};
 let last = null, burnMode = "oggi";
 
 // Punti bruciati nell'ultima ora, a ogni aggiornamento, contro il budget orario attuale.
@@ -67,7 +73,7 @@ document.querySelectorAll("[data-burn]").forEach(b => b.onclick = () => {
   if (last) charts(last);
 });
 
-const onlyWork = {}; // grafico (week|sess|burn) -> asse compresso sulle sole ore di lavoro
+const onlyWork = { week: true, burn: true }; // grafico (week|sess|burn) -> asse compresso sulle sole ore di lavoro
 document.querySelectorAll("[data-work]").forEach(b => b.onclick = () => {
   const k = b.dataset.work; onlyWork[k] = !onlyWork[k]; b.setAttribute("aria-pressed", onlyWork[k]); if (last) charts(last);
 });
@@ -185,8 +191,8 @@ const wd2 = (a, b) => `<div class="wd due" role="group" aria-label="${esc(plain(
 function widgets(d) {
   const w = d.settimana, s = d.sessione, tok = d.token || {}, now = Date.now(), out = [];
   // l'uso si legge dalle tacche (colorate dallo stato, come i verdetti sotto); il resto del widget è neutro
-  if (w) out.push(wd("Settimana", `<span>${Math.round(w.pct)}%<small> usato</small></span>`, `reset ${when(w.reset)}`, "", meter(w.pct, weekView(w).recover ? "" : weekView(w).cls)));
-  if (s) out.push(wd("Sessione 5h", `<span>${Math.round(s.pct)}%<small> usato</small></span>`, `reset ${hhmm(s.reset)}, tra ${dur(Math.max(0, (T(s.reset) - now) / 6e4))}`, "", meter(s.pct, s.esaurito_il && "bad")));
+  if (w) out.push(wd("Settimana", `<span>${Math.round(w.pct)}%<small> usato</small></span>`, `reset ${when(w.reset)}`, "", meter(w.pct, weekView(w).recover ? "" : weekView(w).cls, w.reset, 6048e5)));
+  if (s) out.push(wd("Sessione 5h", `<span>${Math.round(s.pct)}%<small> usato</small></span>`, `reset ${hhmm(s.reset)}, tra ${dur(Math.max(0, (T(s.reset) - now) / 6e4))}`, "", meter(s.pct, s.esaurito_il && "bad", s.reset, 18e6)));
   // ritmo adesso: punti/h dell'ultima ora contro il budget orario, con la tendenza dell'ultima mezz'ora
   const all = (w?.consumo || []).map(([t, v]) => [T(t), v]);
   if (w && all.length >= 2) {

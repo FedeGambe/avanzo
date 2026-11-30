@@ -23,7 +23,7 @@
   <section aria-labelledby="h-week">
     <div class="top"><h2 id="h-week"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Settimana</h2><span class="meta" id="week-meta"></span></div>
     <p class="status verdict" id="week-msg" aria-live="polite">Nessun dato: scrivi un messaggio in Claude Code con il mod attivo.</p>
-    <div class="vtabs" style="justify-content:flex-end" role="group" aria-label="Asse del tempo"><button type="button" data-work="week" aria-pressed="false">Solo orario di lavoro</button></div>
+    <div class="vtabs" style="justify-content:flex-end" role="group" aria-label="Asse del tempo"><button type="button" data-work="week" aria-pressed="true">Solo orario di lavoro</button></div>
     <div class="chart" id="ch-week"></div>
   </section>
 
@@ -34,20 +34,20 @@
     <div class="chart" id="ch-sess"></div>
   </section>
 
+  <section class="wide sec" aria-labelledby="h-burn">
+    <div class="top"><h2 id="h-burn"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg>Ritmo di consumo</h2>
+      <div class="vtabs" role="group" aria-label="Periodo"><button type="button" data-burn="oggi" aria-pressed="true">Oggi</button><button type="button" data-burn="settimana" aria-pressed="false">Settimana</button></div></div>
+    <p class="status" id="burn-msg">Servono almeno due misure.</p>
+    <div class="vtabs" style="justify-content:flex-end" role="group" aria-label="Asse del tempo"><button type="button" data-work="burn" aria-pressed="true">Solo orario di lavoro</button></div>
+    <div class="chart low" id="ch-burn" data-minh="190"></div>
+  </section>
+
   <section class="wide" aria-labelledby="h-plan">
     <div class="top"><h2 id="h-plan"><svg class="ico" aria-hidden="true"><use href="#i-flag"/></svg>Quando iniziare la sessione</h2><span class="meta" id="plan-meta"></span></div>
     <div class="plan"><div class="s" id="ping-txt"></div><div class="s" id="real-txt"></div></div>
     <div class="tl" id="tl"></div>
     <div class="hours" id="hours"></div>
     <div class="leg"><span><i class="sw work"></i>ore di lavoro</span><a class="more" href="/impostazioni#ping">Ping automatico</a></div>
-  </section>
-
-  <section class="wide sec" aria-labelledby="h-burn">
-    <div class="top"><h2 id="h-burn"><svg class="ico" aria-hidden="true"><use href="#i-gauge"/></svg>Ritmo di consumo</h2>
-      <div class="vtabs" role="group" aria-label="Periodo"><button type="button" data-burn="oggi" aria-pressed="true">Oggi</button><button type="button" data-burn="settimana" aria-pressed="false">Settimana</button></div></div>
-    <p class="status" id="burn-msg">Servono almeno due misure.</p>
-    <div class="vtabs" style="justify-content:flex-end" role="group" aria-label="Asse del tempo"><button type="button" data-work="burn" aria-pressed="false">Solo orario di lavoro</button></div>
-    <div class="chart low" id="ch-burn" data-minh="190"></div>
   </section>
 </main>
 <dialog id="dlg" aria-labelledby="dlg-title"><h3 id="dlg-title"></h3><div id="dlg-body"></div><form method="dialog"><button autofocus>Chiudi</button></form></dialog>
