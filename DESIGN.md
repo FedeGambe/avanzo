@@ -59,3 +59,13 @@ L'evidenziatore non porta mai testo.
 - **Selezione testo** con l'evidenziatore, focus ad anello in `--pen`, scrollbar con i colori della carta. Tutto ciò che ha un tooltip si raggiunge anche da tastiera; nei grafici a linee le frecce ←/→ scorrono i punti. Le zone aria-live si riscrivono solo quando il testo cambia. Ogni elemento raggiungibile col Tab ha un nome (aria-label dal testo del tooltip); i valori letti con le frecce vanno in una zona aria-live nascosta.
 - **Freschezza:** dopo 30 minuti senza dati in orario di lavoro diventa `--warn` ("se usi Claude Code altrove i valori sono indietro"), dopo 2 ore `--bad`.
 - **Italiano:** articolo davanti alle percentuali ("il 46%", "l'88%", "l'11%").
+
+## Aggiornamento: direzione "codeburn" (2026-11-30)
+
+Sostituisce dove in conflitto le regole sopra su palette, sezioni e colore.
+- **Tema:** scuro di default, palette dell'estensione VS Code di codeburn (`plain.css`): sfondo `#0f0f10`, pannelli e intestazione `#1a1a1b`, bordi `#2f2f31`, accento arancio `#f2701c` (chiaro: `#e6e6e8`, `#f2f2f3`, `#e8590c`); "Come il sistema" e "Chiaro" restano scelte esplicite in Impostazioni.
+- **Pannelli:** sezioni a bordo sottile neutro, angoli 14px; in Analisi ogni pannello ha un accento (`--c-blu/verde/arancio/magenta/ciano/viola`) solo come pallino davanti al titolo, titoli maiuscoli spaziati in `--ink-2` (come le etichette del sito codeburn.app). L'accento identifica il pannello, non lo stato: stato = `--ok/--warn/--bad`.
+- **Classifiche:** barre con gradiente azzurro-giallo-arancio (`--g1..g3`), valore in `--warn` monospace a destra, token in grigio.
+- **Layout Analisi:** griglia a 3 colonne (2 su <1100px, 1 su <700px); riepilogo e tabelle a tutta larghezza (`.pan.full`), grafico su 2 colonne (`.pan.span2`).
+- **Periodo:** barra a tab sempre in testa (Oggi, 7/30/90 giorni, Tutto, Personalizzato).
+- **Struttura pagina:** header fisso con marchio e nome della pagina a sinistra, filtri a destra (periodo ovunque; progetto solo in Analisi, filtra tutte le viste lato server). Sotto, menu a pillola centrato (da glow-menu): la voce si ribalta al passaggio e mostra il retro con un alone nel colore della pagina (Dashboard `--c-blu`, Analisi `--c-arancio`, Impostazioni `--c-verde`); header e menu sono generati da `src/shell.js`. Pulsanti segmentati: contenitore a bordo sottile, voce attiva arancio con ombra leggera.

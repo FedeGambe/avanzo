@@ -1,7 +1,7 @@
 // Pagina Analisi: quattro viste (token, sessioni, tool e attività, ottimizza) su un periodo comune.
 // La vista sta nell'indirizzo (#token); il periodo è il filtro date globale (grafici.js), uguale alla dashboard.
 const VISTE = { token: "Token", sessioni: "Sessioni", tool: "Tool e attività", ottimizza: "Ottimizza" };
-let vista = "token", dati = null, modo = "token";
+let vista = "token", dati = null, modo = "token", prog = localStorage.progetto || "";
 
 const usd = v => v == null ? "–" : "$" + (+v).toLocaleString("it", { maximumFractionDigits: v < 10 ? 2 : 0 });
 const quando = ts => new Date(ts * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -19,8 +19,16 @@ function comandi() {
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { vista = b.dataset.v; scriviIndirizzo(); comandi(); load(); });
 }
 
+// Selettore progetto nell'header: l'elenco arriva dal server insieme ai dati (sempre tutti i progetti).
+function montaProgetto(elenco) {
+  if (prog && !elenco.includes(prog)) prog = "";
+  $("progetto").innerHTML = `<select aria-label="Progetto" data-k="progetto"><option value="">Tutti i progetti</option>${elenco.map(p => `<option value="${esc(p)}"${p === prog ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>`;
+  $("progetto").firstChild.onchange = e => { localStorage.progetto = prog = e.target.value; load(); };
+}
+
 async function load() {
   const q = new URLSearchParams({ vista });
+  if (prog) q.set("progetto", prog);
   const f = filtro();
   if (f.da) { q.set("da", f.da); q.set("a", f.a); }
   const mio = ++load.n; // se cambi vista mentre carica, vale l'ultima richiesta
@@ -30,7 +38,7 @@ async function load() {
     if (mio !== load.n) return;
     if (!r.ok) throw new Error(d.errore);
     dati = d;
-    keepFocus(() => { RENDER[vista](d); });
+    keepFocus(() => { montaProgetto(d.elenco_progetti || []); RENDER[vista](d); });
   } catch (e) {
     if (mio === load.n) $("vista").innerHTML = `<section class="wide"><p class="status bad">Non riesco a leggere i dati (${esc(e.message)}). Avvia avvia.bat.</p></section>`;
   }
@@ -42,13 +50,17 @@ const sez = (id, icona, titolo, corpo, extra = "", cls = "wide") =>
   `<section class="${cls}" aria-labelledby="h-${id}"><div class="top"><h2 id="h-${id}"><svg class="ico" aria-hidden="true"><use href="#i-${icona}"/></svg>${titolo}</h2>${extra}</div>${corpo}</section>`;
 const nota = t => `<aside class="tips"><svg class="ico" aria-hidden="true"><use href="#i-bulb"/></svg><p>${t}</p></aside>`;
 
-// Classifica a barre in HTML: valore principale a destra, il resto sotto forma di testo.
-function classifica(titolo, righe, vuoto = "") {
-  if (!righe.length) return vuoto ? `<div><h3>${titolo}</h3><p class="q">${vuoto}</p></div>` : "";
+// Pannello a bordo colorato (stile codeburn): ac = nome del colore d'accento (--c-<ac>).
+const pan = (id, titolo, corpo, ac, extra = "", cls = "") =>
+  `<section class="pan ${cls}" style="--ac:var(--c-${ac})" aria-labelledby="h-${id}"><div class="top"><h2 id="h-${id}">${titolo}</h2>${extra}</div>${corpo}</section>`;
+
+// Classifica a barre con gradiente: la barra mostra la fetta di gradiente fino alla sua lunghezza.
+function classifica(id, titolo, righe, ac) {
+  if (!righe.length) return "";
   const v = r => r.costo || r.totale || 0, max = Math.max(...righe.map(v), 1e-9);
-  return `<div><h3>${titolo}</h3><ol class="rank">${righe.slice(0, 8).map(r => `<li><span class="n" title="${esc(r.k)}">${esc(r.k)}</span>`
-    + `<span class="bw" aria-hidden="true"><i style="width:${Math.max(1, v(r) / max * 100)}%"></i></span>`
-    + `<span class="val">${r.senza_prezzo && !r.costo ? "senza prezzo" : usd(r.costo)}<small>${tk(r.totale)} token</small></span></li>`).join("")}</ol></div>`;
+  return pan(id, titolo, `<ol class="rank">${righe.slice(0, 8).map(r => { const w = Math.max(1, v(r) / max * 100);
+    return `<li><span class="n" title="${esc(r.k)}">${esc(r.k)}</span><span class="bw" aria-hidden="true"><i style="width:${w}%;background-size:${(1e4 / w).toFixed(0)}% 100%"></i></span>`
+      + `<span class="val">${r.senza_prezzo && !r.costo ? "senza prezzo" : usd(r.costo)}<small>${tk(r.totale)}</small></span></li>`; }).join("")}</ol>`, ac, `<span class="meta">costo · token</span>`);
 }
 
 // Tabella ordinabile: cols = [{k, lab, f(riga) → html, l: allinea a sinistra, link: apre il dettaglio, def: ordine iniziale}].
@@ -90,11 +102,11 @@ function vToken(d) {
   const senza = r.senza_prezzo ? ` ${nf(r.senza_prezzo)} chiamate sono di modelli senza prezzo e non sono nel costo.` : "";
   const giorni = giorniPieni(d.giorni), costo = modo === "costo";
   const modi = `<div class="seg" role="group" aria-label="Cosa mostrare"><button type="button" data-m="token" aria-pressed="${!costo}">Token</button><button type="button" data-m="costo" aria-pressed="${costo}">Costo</button></div>`;
-  $("vista").innerHTML =
-    sez("riep", "gauge", "Riepilogo", `<dl class="kpis">${kpis}</dl>` + nota(COSTI + senza)) +
-    sez("giorni", "bars", "Per giorno", `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>`, modi) +
-    sez("dove", "bars", "Dove vanno", `<div class="ranks">${classifica("Modello", d.modelli)}${classifica("Progetto", d.progetti)}${classifica("Ramo git", d.branch)}`
-      + `${classifica("Skill", d.skill)}${classifica("Server MCP", d.mcp)}</div>`);
+  $("vista").innerHTML = `<div class="pans">`
+    + pan("riep", "Riepilogo", `<dl class="kpis">${kpis}</dl><p class="status">${COSTI + senza}</p>`, "arancio", "", "full")
+    + pan("giorni", "Per giorno", `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>`, "blu", modi, "span2")
+    + classifica("mod", "Modello", d.modelli, "magenta") + classifica("prog", "Progetto", d.progetti, "verde")
+    + classifica("ramo", "Ramo git", d.branch, "ciano") + classifica("skill", "Skill", d.skill, "viola") + classifica("mcp", "Server MCP", d.mcp, "arancio") + `</div>`;
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { modo = b.dataset.m; vToken(d); });
   const pieni = giorni.filter(x => !x.vuoto);
   $("g-msg").textContent = pieni.length ? `${costo ? "Costo stimato" : "Token"} per giorno: ${pieni.length} ${pieni.length === 1 ? "giorno" : "giorni"} con trascrizioni.` : "";
@@ -123,7 +135,7 @@ const COL_SES = [
 ];
 
 function vSessioni(d) {
-  $("vista").innerHTML = sez("ses", "clock", "Sessioni", `<p class="status">${nf(d.sessioni.length)} sessioni, le più costose in alto. Clic sull'inizio per vedere come cresce il contesto.</p><div id="t-ses"></div>` + nota(COSTI));
+  $("vista").innerHTML = `<div class="pans">` + pan("ses", "Sessioni", `<p class="status">${nf(d.sessioni.length)} sessioni, le più costose in alto. Clic sull'inizio per vedere come cresce il contesto.</p><div id="t-ses"></div>` + nota(COSTI), "blu", "", "full") + `</div>`;
   tabella($("t-ses"), "ses", COL_SES, d.sessioni, apriSessione);
 }
 
@@ -165,13 +177,12 @@ const COL_TOOL = [
 function vTool(d) {
   const a = d.attivita, one = a.one_shot;
   const cat = a.categorie.filter(c => c.turni).map(c => ({ ...c, k: `${c.k} · ${nf(c.turni)} turni` }));
-  $("vista").innerHTML =
-    sez("att", "gauge", "Attività",
-      `<p class="status verdict">${one == null ? "Nessuna modifica ai file nel periodo." : `<b>${Math.round(one * 100)}% delle modifiche riesce al primo colpo.</b> Su ${nf(a.turni_modifica)} turni con modifiche, il resto ha avuto un tool fallito prima della modifica.`}</p>`
-      + `<div class="ranks">${classifica("Costo per tipo di attività", cat)}</div>`
-      + nota("Classificazione approssimata: ogni turno (un tuo messaggio e tutto ciò che ne segue) è assegnato in base ai tool usati. Debug = un tool è fallito prima di una modifica. " + COSTI)) +
-    sez("tool", "bars", "Tool che riempiono il contesto",
-      `<p class="status">Token stimati (caratteri diviso 4) che ogni tool riporta nel contesto. I risultati grossi vengono riletti a ogni chiamata successiva.</p><div id="t-tool"></div>`);
+  const verdetto = `<p class="status verdict">${one == null ? "Nessuna modifica ai file nel periodo." : `<b>${Math.round(one * 100)}% delle modifiche riesce al primo colpo.</b> Su ${nf(a.turni_modifica)} turni con modifiche, il resto ha avuto un tool fallito prima della modifica.`}</p>`;
+  $("vista").innerHTML = `<div class="pans">`
+    + pan("att", "Attività", verdetto + nota("Classificazione approssimata: ogni turno (un tuo messaggio e tutto ciò che ne segue) è assegnato in base ai tool usati. Debug = un tool è fallito prima di una modifica. " + COSTI), "verde", "", "span2")
+    + classifica("cat", "Costo per tipo di attività", cat, "arancio")
+    + pan("tool", "Tool che riempiono il contesto",
+      `<p class="status">Token stimati (caratteri diviso 4) che ogni tool riporta nel contesto. I risultati grossi vengono riletti a ogni chiamata successiva.</p><div id="t-tool"></div>`, "ciano", "", "full") + `</div>`;
   tabella($("t-tool"), "tool", COL_TOOL, d.tool.slice(0, 40));
 }
 
@@ -180,9 +191,9 @@ function vOttimizza(d) {
   const voce = o => `<article class="ott"><h3>${esc(o.titolo)}</h3><p>${esc(o.testo)}</p><p><b>Cosa fare:</b> ${esc(o.azione)}</p>`
     + `<p class="gain">${[o.token != null ? `circa ${tk(o.token)} token` : "", o.costo != null ? usd(o.costo) : ""].filter(Boolean).join(" · ")}</p>`
     + (o.voci.length ? `<ul class="voci">${o.voci.map(v => `<li>${esc(v.k)}${v.v != null ? ` <small>${tk(v.v)} token</small>` : ""}</li>`).join("")}</ul>` : "") + `</article>`;
-  $("vista").innerHTML = sez("ott", "bulb", "Cosa consuma senza valore",
+  $("vista").innerHTML = `<div class="pans">` + pan("ott", "Cosa consuma senza valore",
     d.voci.length ? d.voci.map(voce).join("") + nota("Stime: i token sono caratteri diviso 4; i risparmi sono ordini di grandezza, non promesse. " + COSTI)
-      : `<p class="status">Nessun suggerimento nel periodo: niente file riletti, risultati enormi o contesti fuori misura.</p>`);
+      : `<p class="status">Nessun suggerimento nel periodo: niente file riletti, risultati enormi o contesti fuori misura.</p>`, "verde", "", "full") + `</div>`;
 }
 
 const RENDER = { token: vToken, sessioni: vSessioni, tool: vTool, ottimizza: vOttimizza };

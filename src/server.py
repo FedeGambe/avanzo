@@ -123,20 +123,33 @@ def api_analisi(q: dict) -> dict:
     da, a = periodo(q)
     archivio.aggiorna()
     with closing(archivio.connect()) as cx:
-        if q.get("sessione"):
-            return analisi.sessione(cx, q["sessione"][0])
-        if vista == "token":
-            prima = (max(0.0, da - (a - da)), da) if da else None  # il periodo di pari durata subito prima
-            return {"da": da, "a": a, "riepilogo": analisi.riepilogo(cx, da, a),
-                    "precedente": analisi.riepilogo(cx, *prima) if prima else None,
-                    "giorni": analisi.per_giorno(cx, da, a), "modelli": analisi.per_modello(cx, da, a),
-                    "progetti": analisi.per_progetto(cx, da, a), "branch": analisi.per_branch(cx, da, a),
-                    "skill": analisi.per_skill(cx, da, a), "mcp": analisi.per_mcp(cx, da, a)}
-        if vista == "sessioni":
-            return {"sessioni": analisi.sessioni(cx, da, a)}
-        if vista == "tool":
-            return {"tool": analisi.tool(cx, da, a), "attivita": analisi.attivita(cx, da, a)}
-        return {"voci": analisi.ottimizza(cx, da, a)}
+        elenco = [r[0] for r in cx.execute("SELECT DISTINCT progetto FROM chiamate WHERE progetto IS NOT NULL ORDER BY 1")]
+        prog = (q.get("progetto") or [""])[0]
+        if prog:  # viste temporanee con lo stesso nome ombreggiano le tabelle: ogni query di analisi filtra da sola
+            lit = "'" + prog.replace("'", "''") + "'"
+            dei = f"sessione IN (SELECT sessione FROM main.chiamate WHERE progetto = {lit})"
+            cx.execute(f"CREATE TEMP VIEW chiamate AS SELECT * FROM main.chiamate WHERE progetto = {lit}")
+            cx.execute(f"CREATE TEMP VIEW tool AS SELECT * FROM main.tool WHERE {dei}")
+            cx.execute(f"CREATE TEMP VIEW turni AS SELECT * FROM main.turni WHERE {dei}")
+        out = _vista(cx, vista, da, a, q)
+        return out if q.get("sessione") else {**out, "elenco_progetti": elenco}
+
+
+def _vista(cx, vista, da, a, q) -> dict:
+    if q.get("sessione"):
+        return analisi.sessione(cx, q["sessione"][0])
+    if vista == "token":
+        prima = (max(0.0, da - (a - da)), da) if da else None  # il periodo di pari durata subito prima
+        return {"da": da, "a": a, "riepilogo": analisi.riepilogo(cx, da, a),
+                "precedente": analisi.riepilogo(cx, *prima) if prima else None,
+                "giorni": analisi.per_giorno(cx, da, a), "modelli": analisi.per_modello(cx, da, a),
+                "progetti": analisi.per_progetto(cx, da, a), "branch": analisi.per_branch(cx, da, a),
+                "skill": analisi.per_skill(cx, da, a), "mcp": analisi.per_mcp(cx, da, a)}
+    if vista == "sessioni":
+        return {"sessioni": analisi.sessioni(cx, da, a)}
+    if vista == "tool":
+        return {"tool": analisi.tool(cx, da, a), "attivita": analisi.attivita(cx, da, a)}
+    return {"voci": analisi.ottimizza(cx, da, a)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -155,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
         html = "text/html; charset=utf-8"
         files = {  # elenco chiuso: niente percorsi arbitrari dal browser
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"),
+            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
             "/analisi": ("analisi.html", html), "/analisi.js": ("analisi.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/favicon.svg": ("../brand/tempo-favicon.svg", "image/svg+xml"),
             "/logo-orizzontale.svg": ("../brand/tempo-orizzontale.svg", "image/svg+xml"),
