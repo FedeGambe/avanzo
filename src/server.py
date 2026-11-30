@@ -15,10 +15,14 @@ from __future__ import annotations
 import argparse
 import json
 import webbrowser
+from contextlib import closing
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
+import analisi
+import archivio
 import tokens
 from plan import best_ping, burn_series, daily_usage, fasce_min, forecast, forecast_5h, hm, rate_today, windows_today
 
@@ -104,6 +108,37 @@ def api() -> dict:
     return out
 
 
+def periodo(q: dict) -> tuple[float, float]:
+    """[da, a) in secondi dai parametri YYYY-MM-DD (giorno di `a` incluso, ora locale); senza `da` è tutto lo storico."""
+    giorno = lambda k: datetime.strptime(q[k][0], "%Y-%m-%d").astimezone() if q.get(k) else None  # noqa: E731
+    da, a = giorno("da"), giorno("a")
+    return (da.timestamp() if da else 0.0), ((a + timedelta(days=1)).timestamp() if a else datetime.now().timestamp() + 1)
+
+
+def api_analisi(q: dict) -> dict:
+    """Le pagine di analisi chiedono una vista alla volta, sullo stesso periodo."""
+    vista = (q.get("vista") or [""])[0]
+    if vista not in ("token", "sessioni", "tool", "ottimizza"):
+        raise ValueError("vista sconosciuta")
+    da, a = periodo(q)
+    archivio.aggiorna()
+    with closing(archivio.connect()) as cx:
+        if q.get("sessione"):
+            return analisi.sessione(cx, q["sessione"][0])
+        if vista == "token":
+            prima = (max(0.0, da - (a - da)), da) if da else None  # il periodo di pari durata subito prima
+            return {"da": da, "a": a, "riepilogo": analisi.riepilogo(cx, da, a),
+                    "precedente": analisi.riepilogo(cx, *prima) if prima else None,
+                    "giorni": analisi.per_giorno(cx, da, a), "modelli": analisi.per_modello(cx, da, a),
+                    "progetti": analisi.per_progetto(cx, da, a), "branch": analisi.per_branch(cx, da, a),
+                    "skill": analisi.per_skill(cx, da, a), "mcp": analisi.per_mcp(cx, da, a)}
+        if vista == "sessioni":
+            return {"sessioni": analisi.sessioni(cx, da, a)}
+        if vista == "tool":
+            return {"tool": analisi.tool(cx, da, a), "attivita": analisi.attivita(cx, da, a)}
+        return {"voci": analisi.ottimizza(cx, da, a)}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes = b"", ctype: str = "application/json") -> None:
         self.send_response(code)
@@ -127,8 +162,13 @@ class Handler(BaseHTTPRequestHandler):
         if path in files:
             name, ctype = files[path]
             self._send(200, (ROOT / "src" / name).read_bytes(), ctype)
-        elif self.path == "/api":
+        elif path == "/api":
             self._send(200, json.dumps(api()).encode())
+        elif path == "/api/analisi":
+            try:
+                self._send(200, json.dumps(api_analisi(parse_qs(self.path.partition("?")[2]))).encode())
+            except ValueError as e:  # vista o data non valide
+                self._send(400, json.dumps({"errore": str(e)}).encode())
         else:
             self._send(404)
 
