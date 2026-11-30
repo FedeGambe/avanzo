@@ -1,7 +1,9 @@
 // Pagina Analisi: quattro viste (token, sessioni, tool e attività, ottimizza) su un periodo comune.
 // La vista sta nell'indirizzo (#token); il periodo è il filtro date globale (grafici.js), uguale alla dashboard.
 const VISTE = { token: "Token", sessioni: "Sessioni", tool: "Tool e attività", ottimizza: "Ottimizza" };
-let vista = "token", dati = null, modo = "token", prog = localStorage.progetto || "";
+let vista = "token", dati = null, modo = "token", prog = localStorage.progetto || "", tempo = null;
+// "Per giorno" ha quattro modi; punti e token per punto vengono da /api (limiti settimanali) e non esistono per singolo progetto.
+const MODI = [["token", "Token"], ["costo", "Costo"], ["punti", "Punti settimanali"], ["ratio", "Token per punto"]];
 
 const usd = v => v == null ? "–" : "$" + (+v).toLocaleString("it", { maximumFractionDigits: v < 10 ? 2 : 0 });
 const quando = ts => new Date(ts * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -39,6 +41,8 @@ async function load() {
     if (mio !== load.n) return;
     if (!r.ok) throw new Error(d.errore);
     dati = d;
+    if (vista === "token") tempo = await fetch("/api").then(r => r.json()).catch(() => null);
+    if (mio !== load.n) return;
     keepFocus(() => { montaProgetto(d.elenco_progetti || []); RENDER[vista](d); });
   } catch (e) {
     if (mio === load.n) $("vista").innerHTML = `<section class="wide"><p class="status bad">Non riesco a leggere i dati (${esc(e.message)}). Avvia avvia.bat.</p></section>`;
@@ -101,14 +105,28 @@ function vToken(d) {
       "Ogni token scritto in cache viene riletto in media così tante volte: più è alto, più conviene la cache."),
   ].join("");
   const senza = r.senza_prezzo ? ` ${nf(r.senza_prezzo)} chiamate sono di modelli senza prezzo e non sono nel costo.` : "";
+  // dati dei limiti settimanali nel periodo scelto (solo senza filtro progetto)
+  const f = filtro(), inF = x => dentro(f, x.data);
+  const t = tempo && !prog ? { ...tempo, giornaliero: (tempo.giornaliero || []).filter(inF), token: { ...tempo.token, giornaliero: (tempo.token?.giornaliero || []).filter(inF) } } : null;
+  const tpp = t ? tokPerPoint(t) : null, n = { punti: t?.giornaliero.length ?? 0, ratio: tpp?.rows.length ?? 0 };
+  const motivo = k => k !== "punti" && k !== "ratio" ? "" : !t ? "Non disponibile con un progetto selezionato" : n[k] < 3 ? `Servono almeno 3 giorni di misure: per ora ${n[k] === 1 ? "ce n'è 1" : `ce ne sono ${n[k]}`}` : "";
+  if (motivo(modo)) modo = "token";
   const giorni = giorniPieni(d.giorni), costo = modo === "costo";
-  const modi = `<div class="seg" role="group" aria-label="Cosa mostrare"><button type="button" data-m="token" aria-pressed="${!costo}">Token</button><button type="button" data-m="costo" aria-pressed="${costo}">Costo</button></div>`;
+  const modi = `<div class="vtabs" role="group" aria-label="Cosa mostrare">${MODI.map(([k, nome]) => `<button type="button" data-m="${k}" data-k="m:${k}" aria-pressed="${k === modo}"${motivo(k) ? ` disabled title="${motivo(k)}"` : ""}>${nome}</button>`).join("")}</div>`;
+  const basis = tpp?.rows.length === 1 ? "stima su 1 giorno" : tpp?.basis; // stima su pochi giorni: nessun grassetto, e lo dice
+  const consiglio = tpp?.avg == null ? "" : nota(`1 punto del limite settimanale vale circa ${tpp.rows.length >= 3 ? `<b>${tk(tpp.avg)} token</b>` : `${tk(tpp.avg)} token`} (${basis}). Quasi tutto è cache letta, che pesa poco sul limite: il rapporto cambia molto con il tipo di lavoro.`);
   $("vista").innerHTML = `<div class="pans">`
     + pan("riep", "Riepilogo", `<dl class="kpis">${kpis}</dl><p class="status">${COSTI + senza}</p>`, "arancio", "", "full")
-    + pan("giorni", "Per giorno", `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>`, "blu", modi, "span2")
-    + classifica("mod", "Modello", d.modelli, "magenta") + classifica("prog", "Progetto", d.progetti, "verde")
-    + classifica("ramo", "Ramo git", d.branch, "ciano") + classifica("skill", "Skill", d.skill, "viola") + classifica("mcp", "Server MCP", d.mcp, "arancio") + `</div>`;
-  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { modo = b.dataset.m; vToken(d); });
+    + pan("giorni", "Per giorno", `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>${consiglio}`, "blu", modi, "span2")
+    + `<div class="stack">${classifica("mod", "Modello", d.modelli, "magenta")}${classifica("prog", "Progetto", d.progetti, "verde")}</div>`
+    + `<div class="rkrow">${classifica("ramo", "Ramo git", d.branch, "ciano")}${classifica("skill", "Skill", d.skill, "viola")}${classifica("mcp", "Server MCP", d.mcp, "arancio")}</div></div>`;
+  document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { modo = b.dataset.m; keepFocus(() => vToken(d)); });
+  const el = $("ch-giorni");
+  if (modo === "ratio" || modo === "punti") {
+    $("g-msg").textContent = modo === "ratio" ? "Token usati per ogni punto del limite settimanale, giorno per giorno." : "Punti del limite settimanale consumati ogni giorno.";
+    return modo === "ratio" ? bars(el, tpp.rows, tk, "token per punto", "Token per punto del limite settimanale")
+      : bars(el, t.giornaliero.map(r => ({ data: r.data, v: r.punti })), f1, "punti", "Punti settimanali per giorno");
+  }
   const pieni = giorni.filter(x => !x.vuoto);
   $("g-msg").textContent = pieni.length ? `${costo ? "Costo stimato" : "Token"} per giorno: ${pieni.length} ${pieni.length === 1 ? "giorno" : "giorni"} con trascrizioni.` : "";
   const nodata = "<br><span class='q'>nessuna trascrizione</span>";
@@ -119,8 +137,8 @@ function vToken(d) {
     detail: g.vuoto ? "<p>Nessuna trascrizione: o non hai lavorato, o Claude Code l'ha già cancellata prima che Avanzo la archiviasse.</p>"
       : tokDetail(g, 0) + `<p class="q">Costo stimato ${usd(g.costo)}.</p>`,
   }));
-  rows.length ? bars($("ch-giorni"), rows, costo ? usd : tk, costo ? "$" : "token", costo ? "Costo stimato per giorno" : "Token per giorno")
-    : $("ch-giorni").textContent = "Nessuna trascrizione nel periodo.";
+  rows.length ? bars(el, rows, costo ? usd : tk, costo ? "$" : "token", costo ? "Costo stimato per giorno" : "Token per giorno")
+    : el.textContent = "Nessuna trascrizione nel periodo.";
 }
 
 // ---------- Sessioni ----------
