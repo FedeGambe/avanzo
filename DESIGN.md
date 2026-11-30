@@ -1,84 +1,84 @@
-# Design: agenda settimanale
+# Design: interfaccia di Avanzo
 
-La dashboard è una pagina d'agenda da ufficio: carta quasi bianca con un filo di verde, inchiostro verde-nero,
-penna color inchiostro petrolio per ciò che è successo, matita per ciò che è previsto,
-evidenziatore giallo sulle ore di lavoro (il budget esiste solo lì), rosso solo quando si sfora.
+Come è fatta l'interfaccia della webapp. Nome, logo, colori di marca, voce: `brand/BRAND.md`. Cosa fa il prodotto e per chi: `PRODUCT.md`.
 
-## Marchio: Avanzo, Claude usage monitor
+La dashboard è uno strumento scuro e calmo: superfici quasi nere, testo neve, un accento arancio per ciò che è reale o attivo, giallo tenue sulle ore di lavoro (il budget esiste solo lì), colori di stato solo per rispondere a "ci sto dentro?".
 
-Un terminale che si consuma. Linee guida complete in `brand/index.html`, generate con il kit da `brand/genera.py`.
+## Colori
 
-- **Marchio:** corpo con bordo a onda che cala; cinque barre bucate disegnano `>`, la sesta, arancio, è il cursore `_`. Sotto 32 px si usa `avanzo-marchio-piccolo` (prompt pieno). Niente fiamma.
-- **Scritta:** "Avanzo" in Title case, Baloo 2 700 in tracciati, punto arancio finale (solo nel logo, mai nei testi). Descrittore "Claude usage monitor" solo nel logo completo.
-- **Colori:** notte `#0F0F10`, superficie `#1A1A1B`, neve `#F4F4F5`, inchiostro `#121214`, arancio `#FF6A1F` su scuro e `#E8590C` su chiaro. Un solo accento.
-- **Font:** Baloo 2 700 per il nome della pagina nell'header e i titoli di brand (servito da `/baloo2.ttf`); tutto il resto di sistema, numeri tabulari o monospace.
-- **Id tecnico:** il plugin resta `tempo`, per non rompere l'installazione esistente.
-
-> La sezione "Palette" qui sotto descrive la vecchia versione verde ed è superata: vale `src/style.css`.
-
-## Palette
-
-I cinque colori del marchio più un inchiostro verde-nero e neutri della stessa famiglia.
-In chiaro il verde `#6FBF4B` non regge come testo sulla carta (2.1:1): "in linea" usa il verde bosco.
-La penna dei dati non è mai il colore di stato: in chiaro è un inchiostro petrolio, così barre e linee non sembrano "in linea".
-La carta non è crema (PRODUCT.md: niente look crema + terracotta): bianco con un filo di verde, il giallo vive solo nell'evidenziatore.
+Valori in testa a `src/style.css`, che fa fede. Scuro di default; "Come il sistema" e "Chiaro" si scelgono in Impostazioni.
 
 | Token | Ruolo | Chiaro | Scuro |
 |---|---|---|---|
-| `--paper` | sfondo pagina | `#F4F6F1` | `#0F1A13` |
-| `--page` | superficie sezioni | `#FCFDFB` | `#16241B` |
-| `--rule` | bordi, separatori | `#D6DBD0` | `#2A3B2F` |
-| `--rule-soft` | griglia grafici, separatori KPI | `#E7EBE3` | `#1F2E24` |
-| `--ink` | testo principale | `#1F2B22` | `#FFF7D6` |
-| `--ink-2` | testo secondario, etichette | `#55604F` | `#B3BCA8` |
-| `--pen` | dati reali, barre, link, azioni, segmento attivo | `#1F4A5A` | `#CFE84A` |
-| `--on-pen` | testo su `--pen` | `#FCFDFB` | `#0F1A13` |
-| `--pencil` | budget, finestre consigliate, tratteggio "nessun dato" (solo linee, mai testo) | `#7F846C` | `#8D9A88` |
-| `--hl` | ore di lavoro (evidenziatore) | `#F6E85A` al 38% | `#F6E85A` al 13% |
-| `--ok` | in linea | `#2F6B3E` | `#4FC8D0` (acqua, lontano dal lime della penna) |
-| `--warn` | attenzione: al reset tra 100% e 110%, oppure "in recupero" | `#B54708` | `#F38744` |
-| `--bad` | sforamento oltre il 110%, linea del 100% | `#C0262D` | `#FF7A85` |
-| `--brand` | punto di `Avanzo.`, mai testo né dati | `#2F6B3E` | `#F6E85A` |
+| `--paper` | sfondo pagina | `#E6E6E8` | `#0F0F10` |
+| `--page` | sezioni, header | `#F2F2F3` | `#1A1A1B` |
+| `--rule` | bordi, parte vuota di livello e tacche | `#D2D2D5` | `#2F2F31` |
+| `--rule-soft` | griglia dei grafici, separatori KPI | `#DCDCDE` | `#343436` |
+| `--ink` | testo principale, parte piena del livello | `#121214` | `#F4F4F5` |
+| `--ink-2` | testo secondario, etichette, icone | `#5F5F63` | `#A1A1A6` |
+| `--pen` | dati reali, link, azioni, voce attiva | `#E8590C` | `#FF6A1F` |
+| `--on-pen` | testo su `--pen` | `#FFFFFF` | `#0F0F10` |
+| `--pencil` | budget, finestre consigliate, "nessun dato": solo linee, mai testo | `#8A8A93` | `#71717A` |
+| `--hl`, `--hl-strong` | ore di lavoro, selezione testo; non portano testo | giallo al 38% e 80% | giallo al 13% e 34% |
+| `--cursor` | punto sotto il puntatore nei grafici | `#E6B800` | `#FFDA44` |
+| `--ok` | in linea | `#0F7455` | `#3ECF8E` |
+| `--warn` | attenzione: al reset tra 100% e 110%, oppure in recupero | `#925B00` | `#E8B93E` |
+| `--bad` | sforamento, linea del 100% | `#C2382F` | `#F26D6D` |
 
-Tutto il testo rispetta WCAG AA su `--page` e `--paper` in entrambi i temi.
-L'evidenziatore non porta mai testo.
+- **Accenti dei pannelli** (`--c-*`, solo Analisi): identificano il pannello, mai lo stato.
+- **Tipi di token** (`--t-*`): azzurro cache letta, giallo cache scritta, arancio input, rosso-arancio output.
+- **Contrasto:** il testo deve rispettare WCAG AA. In scuro è così. In chiaro restano da sistemare `--pen` come testo (2,9–3,2:1), `--on-pen` su `--pen` (3,6:1) e `--bad` su `--paper` (4,3:1): non usarli in nuovi testi piccoli.
 
-## Regole
+## Struttura
 
-- **Verdetto prima dei numeri:** in Settimana e Sessione la prima riga è la risposta a "ci sto dentro?" (20px, 650, colore di stato), sotto il motivo e l'azione da fare. L'intestazione ripete i due verdetti in breve e la prossima finestra.
-- **Un solo modello di stato:** ogni ritmo (media della settimana, media di oggi, ultima ora) si colora con dove porterebbe al reset nelle ore di lavoro rimaste: fino a 100% `--ok`, fino a 110% `--warn`, oltre `--bad`. Due ritmi sulla stessa pagina non si contraddicono mai senza spiegarlo.
-- **In recupero:** se la media della settimana sfora ma al ritmo di oggi arrivi al reset in linea, il verdetto è `--warn` e dice "In recupero: al ritmo di oggi arrivi al reset con circa l'88%"; la data della media va nella riga sotto. La pagina non rimprovera chi sta già correggendo.
-- **Adesso:** è l'asse della pagina, come la penna sull'ora attuale nel logo. Linea "adesso" in ogni grafico e nella timeline; "Quando iniziare" mostra prima la prossima cosa da fare con quanto manca: il ping prima della giornata, poi il reset della sessione in corso (le finestre reali contano più del piano), poi la prossima finestra consigliata.
-- **Serie nei grafici:** reale = `--pen` continuo con punti sulle misure, prolungato piatto fino ad adesso (il plugin invia a ogni turno: nessun dato = nessun consumo); proiezione = `--pen` a trattini lunghi, sottile e pieno, parte da adesso; budget = `--pencil` a puntini radi; il punto "finisce verso" sparisce se nascondi la proiezione; l'etichetta del budget va sul lato dove la curva è più lontana; linea del 100% = `--bad` punteggiata; asse in % fermo al 105%; momento in cui il limite finisce = punto nel colore di stato con gambo fino in cima ed etichetta in alto.
-- **Buchi nei dati** (misure a più di un'ora con il limite salito in mezzo): fascia tratteggiata "nessun dato", la linea reale si interrompe. Mai disegnare un buco come zero.
-- **Ore di lavoro:** striscia di evidenziatore sull'asse in tutti i grafici (a tutta altezza sembravano dati); a tutta altezza solo nella timeline.
-- **Colore di stato** solo su ciò che risponde alla domanda "ci sto dentro?". `--bad` solo quando il limite finisce prima del reset; sopra il budget ma senza sforare è `--warn`.
-- **Previsioni oneste:** orari arrotondati ai 5 minuti con "verso", percentuali intere con "circa".
-- **Tipografia:** font di sistema, numeri tabulari ovunque. La gerarchia si fa col peso, non con tante dimensioni: 20 per verdetto e valori KPI, 17 per i titoli, 15 per il testo, 13 per le etichette, 11 per gli assi.
-- **Struttura:** una sola sezione per area (angoli 16px), niente card dentro le card; i KPI sono colonne separate da filetti. Note e consigli sono testo con un filetto sopra e l'icona in `--ink-2`, mai su fondo evidenziato. Sotto i 3 giorni di dati, i confronti per giorno sono disattivati (pulsante spento con il motivo) e le stime non vanno in grassetto ("stima su 1 giorno").
-- **Icone:** SVG disegnate a mano, tratto 1.8 in `--ink-2`, una per titolo di sezione.
-- **Unità:** il consumo è sempre in "punti/h", scritto anche sull'asse; ore scritte "08:00" ovunque; nei tooltip le previsioni hanno "circa" e sono intere, i valori misurati possono avere un decimale.
-- **Selezione testo** con l'evidenziatore, focus ad anello in `--pen`, scrollbar con i colori della carta. Tutto ciò che ha un tooltip si raggiunge anche da tastiera; nei grafici a linee le frecce ←/→ scorrono i punti. Le zone aria-live si riscrivono solo quando il testo cambia. Ogni elemento raggiungibile col Tab ha un nome (aria-label dal testo del tooltip); i valori letti con le frecce vanno in una zona aria-live nascosta.
-- **Freschezza:** dopo 30 minuti senza dati in orario di lavoro diventa `--warn` ("se usi Claude Code altrove i valori sono indietro"), dopo 2 ore `--bad`.
-- **Italiano:** articolo davanti alle percentuali ("il 46%", "l'88%", "l'11%").
-
-## Aggiornamento: direzione "codeburn" (2026-11-30)
-
-Sostituisce dove in conflitto le regole sopra su palette, sezioni e colore.
-- **Tema:** scuro di default, palette dell'estensione VS Code di codeburn (`plain.css`): sfondo `#0f0f10`, pannelli e intestazione `#1a1a1b`, bordi `#2f2f31`, accento arancio `#ff6a1f` (chiaro: `#e6e6e8`, `#f2f2f3`, `#e8590c`); "Come il sistema" e "Chiaro" restano scelte esplicite in Impostazioni.
-- **Pannelli:** sezioni a bordo sottile neutro, angoli 14px; in Analisi ogni pannello ha un accento (`--c-blu/verde/arancio/magenta/ciano/viola`) solo come pallino davanti al titolo, titoli maiuscoli spaziati in `--ink-2` (come le etichette del sito codeburn.app). L'accento identifica il pannello, non lo stato: stato = `--ok/--warn/--bad`.
+- **Header e menu** (generati da `src/shell.js`): header fisso con marchio e nome della pagina a sinistra, filtri a destra (periodo in Dashboard e Analisi; progetto solo in Analisi, filtra lato server). Sotto, menu a pillola centrato: la voce si ribalta al passaggio, quella attiva ha il cursore arancio.
+- **Periodo:** tab Oggi, 7/30/90 giorni, Tutto, Personalizzato. Vale per lo storico: settimana e sessione restano in tempo reale.
+- **Sezioni:** bordo sottile neutro, angoli 14 px, niente card dentro le card. I KPI sono colonne separate da filetti. Note e consigli: testo con filetto sopra e icona in `--ink-2`, mai su fondo evidenziato.
+- **Analisi:** griglia a 3 colonne (2 sotto 1100 px, 1 sotto 700 px); riepilogo e tabelle a tutta larghezza (`.pan.full`), grafico su 2 colonne (`.pan.span2`). Titoli dei pannelli maiuscoli spaziati in `--ink-2`, preceduti da una barretta nel colore d'accento.
 - **Classifiche:** barre con gradiente azzurro-giallo-arancio (`--g1..g3`), valore in `--warn` monospace a destra, token in grigio.
-- **Layout Analisi:** griglia a 3 colonne (2 su <1100px, 1 su <700px); riepilogo e tabelle a tutta larghezza (`.pan.full`), grafico su 2 colonne (`.pan.span2`).
-- **Periodo:** barra a tab sempre in testa (Oggi, 7/30/90 giorni, Tutto, Personalizzato).
-- **Struttura pagina:** header fisso con marchio e nome della pagina a sinistra, filtri a destra (periodo ovunque; progetto solo in Analisi, filtra tutte le viste lato server). Sotto, menu a pillola centrato (da glow-menu): la voce si ribalta al passaggio e mostra il retro con un alone nel colore della pagina (Dashboard `--c-blu`, Analisi `--c-arancio`, Impostazioni `--c-verde`); header e menu sono generati da `src/shell.js`. Pulsanti segmentati: contenitore a bordo sottile, voce attiva arancio con ombra leggera.
+- **Controlli segmentati:** contenitore a bordo sottile, voce attiva arancio.
+- **Piede:** onda grigia e firma in fondo a ogni pagina.
 
-## Elementi del marchio nell'app (2026-11-30)
+## Tipografia
 
-Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; le stesse come file in `brand/` (`genera.py`). Ogni elemento ha un compito, nessuno è solo decorazione tranne il piede.
+- Font di sistema, numeri tabulari ovunque. La gerarchia si fa col peso, non con tante dimensioni: 20 per verdetto e valori KPI, 17 per i titoli, 15 per il testo, 13 per le etichette, 11 per gli assi.
+- Baloo 2 700 (`/baloo2.ttf`) solo per nome della pagina nell'header, titoli dei popup e firma nel piede.
+- Monospace per i valori nei pannelli di Analisi e per il codice.
 
-- **Livello** (`livello()`): il marchio si svuota con il consumo, accanto al verdetto di Settimana e Sessione. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
+## Elementi del marchio
+
+Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; gli stessi come file in `brand/elementi/`. Ognuno ha un compito; solo il piede è decorazione.
+
+- **Livello** (`livello()`): accanto al verdetto di Settimana e Sessione il marchio si svuota con il consumo. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
 - **Caricamento** (`caricamento()`): le barre del prompt si accendono in sequenza; fermo con `prefers-reduced-motion`.
-- **Tacche:** l'indicatore "Usato" è fatto di dieci barre arrotondate. Pallini di stato e dei pannelli diventano barrette.
+- **Tacche:** "Usato" è fatto di dieci barrette arrotondate. Stati e titoli dei pannelli usano barrette, non pallini.
 - **Grafico vuoto:** marchio in filigrana sopra il messaggio.
-- **Cursore:** segna la voce attiva del menu. **Piede:** onda e firma in fondo a ogni pagina.
-- **Icone:** corpo a onda, barre e prompt del marchio, tratto 2.2.
+- **Icone:** disegnate a mano, tratto 2.2, riprendono corpo a onda, barre e prompt; una per titolo di sezione nella Dashboard e una per voce di menu.
+
+## Stato e verdetti
+
+- **Verdetto prima dei numeri:** in Settimana e Sessione la prima riga risponde a "ci sto dentro?" (20 px, 650, colore di stato), sotto il motivo e l'azione da fare. La barra in alto ripete i due verdetti in breve e la prossima finestra.
+- **Un solo modello di stato:** i ritmi della settimana si colorano con dove porterebbero al reset nelle ore di lavoro rimaste: fino a 100% `--ok`, fino a 110% `--warn`, oltre `--bad`. Due ritmi sulla stessa pagina non si contraddicono mai senza spiegarlo.
+- **In recupero:** se la media della settimana sfora ma al ritmo di oggi arrivi al reset in linea, il verdetto è `--warn` e dice "In recupero: al ritmo di oggi arrivi al reset con circa l'88%"; la data della media va nella riga sotto. La pagina non rimprovera chi sta già correggendo.
+- **Colore di stato** solo su ciò che risponde a "ci sto dentro?". Sopra il budget ma senza sforare è `--warn`.
+- **Previsioni oneste:** orari arrotondati ai 5 minuti con "verso", percentuali intere con "circa".
+- **Freschezza:** dopo 30 minuti senza dati in orario di lavoro `--warn` ("se usi Claude Code altrove i valori sono indietro"), dopo 2 ore `--bad`.
+- **Pochi dati:** sotto i 3 giorni i confronti per giorno sono disattivati (pulsante spento con il motivo) e le stime non vanno in grassetto ("stima su 1 giorno").
+
+## Grafici
+
+- **Adesso** è l'asse della pagina: linea "adesso" nei grafici e nella timeline. "Quando iniziare" mostra prima la prossima cosa da fare con quanto manca: il ping prima della giornata, poi il reset della sessione in corso (le finestre reali contano più del piano), poi la prossima finestra consigliata.
+- **Reale:** `--pen` continuo con punti sulle misure, prolungato piatto fino ad adesso (il plugin invia a ogni turno: nessun dato = nessun consumo).
+- **Proiezione:** `--pen` a trattini lunghi, sottile, parte da adesso. Il punto "finisce verso" sparisce se la nascondi.
+- **Budget:** `--pencil` a puntini radi, etichetta sul lato dove la curva è più lontana.
+- **Limite:** linea del 100% `--bad` punteggiata, asse in % fermo al 105%. Il momento in cui il limite finisce è un punto nel colore di stato, con gambo fino in cima ed etichetta in alto.
+- **Buchi nei dati** (misure a più di un'ora con il limite salito in mezzo): fascia tratteggiata "nessun dato", la linea reale si interrompe. Mai disegnare un buco come zero.
+- **Ore di lavoro:** striscia gialla sull'asse (a tutta altezza sembravano dati); a tutta altezza solo nella timeline.
+- **Timeline:** blocchi arrotondati come le barre del marchio; pieni i reali, tratteggiati i consigliati.
+- **Unità:** consumo sempre in "punti/h", scritto anche sull'asse; ore scritte "08:00"; nei tooltip le previsioni hanno "circa" e sono intere, i valori misurati possono avere un decimale.
+
+## Accessibilità e testo
+
+- Tutto ciò che ha un tooltip si raggiunge da tastiera e ha un nome (aria-label dal testo del tooltip); nei grafici a linee le frecce ←/→ scorrono i punti, letti in una zona aria-live nascosta. Le zone aria-live si riscrivono solo quando il testo cambia.
+- Focus ad anello in `--pen`, selezione testo in giallo, scrollbar con i colori della pagina.
+- Italiano: articolo davanti alle percentuali ("il 46%", "l'88%", "l'11%").

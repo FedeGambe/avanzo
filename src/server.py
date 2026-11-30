@@ -171,10 +171,10 @@ class Handler(BaseHTTPRequestHandler):
             "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
             "/analisi": ("analisi.html", html), "/analisi.js": ("analisi.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/baloo2.ttf": ("../brand/font/Baloo2-Bold.ttf", "font/ttf"),
-            "/segno.svg": ("../brand/avanzo-marchio-mono-neve.svg", "image/svg+xml"),
-            "/favicon.svg": ("../brand/avanzo-favicon.svg", "image/svg+xml"),
-            "/logo-orizzontale.svg": ("../brand/avanzo-orizzontale-piccolo-su-chiaro.svg", "image/svg+xml"),
-            "/logo-orizzontale-negativo.svg": ("../brand/avanzo-orizzontale-piccolo-su-scuro.svg", "image/svg+xml")}
+            "/segno.svg": ("../brand/logo/mono/avanzo-marchio-mono-neve.svg", "image/svg+xml"),
+            "/favicon.svg": ("../brand/icone/avanzo-favicon.svg", "image/svg+xml"),
+            "/logo-orizzontale.svg": ("../brand/logo/orizzontale/avanzo-orizzontale-piccolo-su-chiaro.svg", "image/svg+xml"),
+            "/logo-orizzontale-negativo.svg": ("../brand/logo/orizzontale/avanzo-orizzontale-piccolo-su-scuro.svg", "image/svg+xml")}
         path = self.path.split("?")[0]  # /?check e simili: la query non cambia il file
         if path in files:
             name, ctype = files[path]

@@ -1,4 +1,11 @@
-"""Genera tutta l'identità di Avanzo: kit logo (avanzo-*.svg), font dell'app e linee guida (index.html).
+"""Genera tutta l'identità di Avanzo: kit, font dell'app e linee guida (index.html).
+
+logo/<tipo>/  marchio, orizzontale, completo, verticale, scritta, mono
+icone/        favicon, icona app, avatar
+elementi/     livello, caricamento, motivo, onda, copertina
+BRAND.md      la guida in testo, da passare a un prompt
+font/         Baloo 2: variabile (sorgente), Bold ridotto (app), licenza
+archivio/     proposte scartate, non generate
 
 Uso: python brand/genera.py      (serve fonttools; l'app no, usa solo i file generati)
 Font: Baloo 2, licenza OFL in font/OFL.txt. Nel kit le lettere sono tracciati.
@@ -168,14 +175,19 @@ KIT["elementi"] = [(f"avanzo-livello-{n}.svg", f"Livello {n}%", "d", level(n / 1
     ("avanzo-caricamento.svg", "Caricamento", "d", loader()),
     ("avanzo-motivo.svg", "Motivo", "d", pattern()),
     ("avanzo-onda.svg", "Onda", "d", svg(1280, 320, f'<path d="M0 150C150 80 270 80 400 130C560 192 700 240 860 210C1010 182 1120 170 1280 220V320H0Z" fill="{SURFACE}"/><path d="M0 240C170 180 300 190 430 230C600 282 740 300 900 280C1050 262 1150 260 1280 286V320H0Z" fill="{ORANGE}"/>'))]
+# Ogni categoria nella sua cartella; da qui in poi il nome del file è il percorso da brand/
+DIRS = {"icone": "icone", "grafica": "elementi", "elementi": "elementi"}  # tutte le altre: logo/<categoria>
+KIT = {k: [(f"{DIRS.get(k, f'logo/{k}')}/{name}", *rest) for name, *rest in items] for k, items in KIT.items()}
 for items in KIT.values():
     for name, _, _, data in items:
+        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
         (OUT / name).write_text(data, encoding="utf-8")
 
 # Font dell'app: solo caratteri latini
 sub = subset.Subsetter()
 sub.populate(unicodes=[*range(0x20, 0x180), 0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x20AC])
 sub.subset(font)
+font.recalcTimestamp = False  # stesso file a ogni rigenerazione: niente diff finti in git
 font.save(OUT / "font/Baloo2-Bold.ttf")
 
 
@@ -191,6 +203,11 @@ def contrast(a, b):
 for a, b in ((SNOW, NIGHT), (ZINC, NIGHT), (GREY, SNOW), (ORANGE, NIGHT), (INK, ORANGE)):
     assert contrast(a, b) >= 4.5, (a, b)
 
+# BRAND.md è scritto a mano: se colori o forma cambiano qui, va aggiornato anche lì
+BRAND = (OUT / "BRAND.md").read_text(encoding="utf-8")
+for v in (NIGHT, SURFACE, RULE, GREY, ZINC, SNOW, INK, ORANGE, ORANGE_L, BODY, NAME, DESC):
+    assert v in BRAND, f"BRAND.md non aggiornato: manca {v}"
+
 # ---- Linee guida ----
 PALETTE = [("Notte", NIGHT, "Fondo scuro, casa del marchio", SNOW), ("Superficie", SURFACE, "Pannelli", SNOW),
            ("Bordo", RULE, "Filetti su scuro", SNOW), ("Grafite", GREY, "Testo secondario su chiaro", SNOW),
@@ -203,7 +220,8 @@ def figs(kind):
     out = ""
     for name, label, bgs, _ in KIT[kind]:
         panes = "".join(f'<div class="pane {b}"><img src="{name}" alt="{label}"></div>' for b in bgs)
-        out += f'<figure>{panes}<figcaption><b>{label}</b><a href="{name}" download>{name}</a></figcaption></figure>'
+        file = name.rsplit("/", 1)[-1]
+        out += f'<figure>{panes}<figcaption><b>{label}</b><a href="{name}" download>{file}</a></figcaption></figure>'
     return f'<div class="grid">{out}</div>'
 
 
@@ -269,7 +287,7 @@ for k in ("SURFACE", "NIGHT", "ORANGE", "SNOW", "RULE", "ZINC"):
     CSS = CSS.replace("@" + k, globals()[k])
 (OUT / "index.html").write_text(
     '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    f'<title>Avanzo, linee guida del marchio</title><link rel="icon" href="avanzo-favicon.svg" type="image/svg+xml"><style>{CSS}</style></head>'
-    f'<body><header><h1>Avanzo, linee guida del marchio</h1><img src="avanzo-copertina.svg" alt="Avanzo. Claude usage monitor"></header>'
+    f'<title>Avanzo, linee guida del marchio</title><link rel="icon" href="icone/avanzo-favicon.svg" type="image/svg+xml"><style>{CSS}</style></head>'
+    f'<body><header><h1>Avanzo, linee guida del marchio</h1><img src="elementi/avanzo-copertina.svg" alt="Avanzo. Claude usage monitor"></header>'
     f'<nav aria-label="Sezioni">{NAV}</nav><main>{MAIN}</main></body></html>\n', encoding="utf-8")
 print(sum(map(len, KIT.values())), "svg, font", (OUT / "font/Baloo2-Bold.ttf").stat().st_size // 1024, "KB")
