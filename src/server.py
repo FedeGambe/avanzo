@@ -103,7 +103,7 @@ def api() -> dict:
             out["settimana"]["consumo"] = burn_series(storico, at, now)
             out["token"]["settimana"] = tokens.total(es, (at - timedelta(days=7)).timestamp())
         elif lim["kind"] == "five_hour":
-            out["sessione"] = forecast_5h(pct, at, now)
+            out["sessione"] = forecast_5h(cfg, pct, at, now)
             out["token"]["sessione"] = tokens.total(es, (at - timedelta(hours=5)).timestamp())
     return out
 

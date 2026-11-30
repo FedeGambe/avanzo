@@ -41,7 +41,7 @@ function burn(d) {
     fmt = t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   }
   const pts = all.filter(p => p[0] >= x0 && p[0] <= x1), cur = all.at(-1)[1];
-  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, unit: "punti/h", bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps,
+  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, unit: "punti/h", bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps, compact: onlyWork.burn, perDay: burnMode !== "oggi",
     label: `Ritmo di consumo, ${burnMode === "oggi" ? "oggi" : "settimana"}: ${f1(cur)} punti nell'ultima ora, budget ${f1(budget)} punti/h`,
     ref: { v: budget, label: `budget ${f1(budget)} punti/h` },
     series: [{ cls: "consumo", name: "ultima ora (punti/h)", pts, smooth: true, area: true, overRef: true, gappy: true, fmt: v => `${f1(v)} punti/h` }] });
@@ -67,6 +67,11 @@ document.querySelectorAll("[data-burn]").forEach(b => b.onclick = () => {
   if (last) charts(last);
 });
 
+const onlyWork = {}; // grafico (week|sess|burn) -> asse compresso sulle sole ore di lavoro
+document.querySelectorAll("[data-work]").forEach(b => b.onclick = () => {
+  const k = b.dataset.work; onlyWork[k] = !onlyWork[k]; b.setAttribute("aria-pressed", onlyWork[k]); if (last) charts(last);
+});
+
 // Due passate: la prima scrive i testi (messaggi, nota) che cambiano l'altezza delle sezioni,
 // la seconda misura lo spazio con i testi già al loro posto.
 const charts = d => keepFocus(() => { drawCharts(d); drawCharts(d); });
@@ -87,7 +92,7 @@ function drawCharts(d) {
     lines($("ch-week"), {
       x0, x1, fmt: t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
       ticks: mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]),
-      days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), strip: true, gaps: dataGaps(st, w.reset), // buchi: solo campitura a righe, la linea li attraversa
+      days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), strip: true, compact: onlyWork.week, perDay: true, gaps: dataGaps(st, w.reset), // buchi: solo campitura a righe, la linea li attraversa
       marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, cls: weekView(w).cls, label: `${weekView(w).recover ? "con la media della settimana: " : ""}finisce verso ${versoGiorno(w.esaurito_il)}` }] : [],
       label: `Settimana: usato ${pc(w.pct)}, ${w.esaurito_il ? `a questo ritmo finisce verso ${versoGiorno(w.esaurito_il)}` : `al reset circa ${Math.round(w.previsto_al_reset)}%`}`,
       series: [
@@ -102,9 +107,11 @@ function drawCharts(d) {
     const reale = st.filter(r => r.kind === "five_hour" && same(r, s.reset)).map(r => [T(r.t), r.pct]);
     const now = Date.now(), lastPt = [now, reale.at(-1)?.[1] ?? s.pct];
     // la proiezione parte da adesso al valore attuale e si ferma dove tocca il 100%: oltre il tetto la retta non esiste
-    const proj = [[now, s.pct], s.esaurito_il ? [T(s.esaurito_il), 100] : [x1, s.al_reset]];
+    // la curva sale solo dentro le fasce di lavoro (piatta fuori); il taglio al 100% resta
+    const hit = s.esaurito_il && T(s.esaurito_il);
+    const proj = [[now, s.pct], ...s.curva.map(c => [T(c[0]), c[1]]).filter(p => p[0] > now && (!hit || p[0] < hit)), ...(hit ? [[hit, 100]] : [[x1, s.al_reset]])];
     lines($("ch-sess"), {
-      x0, x1, fmt: hhmm, bands: workBands(cfg, x0, x1), strip: true,
+      x0, x1, fmt: hhmm, bands: workBands(cfg, x0, x1), strip: true, compact: onlyWork.sess,
       ticks: Array.from({ length: 6 }, (_, i) => x0 + i * 36e5).map(t => [t, hhmm(t)]),
       marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, cls: "bad", label: `finisce verso le ${verso(s.esaurito_il)}` }] : [],
       label: `Sessione 5h: usato ${pc(s.pct)}, ${s.esaurito_il ? `a questo ritmo finisce verso le ${verso(s.esaurito_il)}` : `al reset circa ${Math.round(s.al_reset)}%`}`,

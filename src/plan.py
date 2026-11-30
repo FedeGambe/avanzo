@@ -158,16 +158,27 @@ def rate_today(cfg: dict, storico: list[dict], pct: float, resets_at: datetime, 
     return None
 
 
-def forecast_5h(pct: float, resets_at: datetime, now: datetime) -> dict:
-    """Finestra in corso: a questo ritmo arrivi al reset o finisci prima?"""
-    elapsed = (now - (resets_at - timedelta(minutes=WINDOW))).total_seconds() / 60
-    rate = pct / elapsed if elapsed > 0 else 0.0
-    hit = now + timedelta(minutes=(100 - pct) / rate) if rate > 0 and pct < 100 else None
+def forecast_5h(cfg: dict, pct: float, resets_at: datetime, now: datetime) -> dict:
+    """
+    Finestra in corso: a questo ritmo arrivi al reset o finisci prima?
+    Ritmo e proiezione contano solo l'orario di lavoro: fuori fascia la curva è piatta.
+    ponytail: se finora hai usato solo fuori fascia (done = 0) il ritmo è a orologio.
+    """
+    start = resets_at - timedelta(minutes=WINDOW)
+    done = work_minutes(cfg, start, now) or (now - start).total_seconds() / 60
+    rate = pct / done if done > 0 else 0.0  # % per minuto di lavoro
+    hit = after_work_minutes(cfg, now, resets_at, (100 - pct) / rate) if rate > 0 and pct < 100 else None
+    curva, cum = [[now.isoformat(), pct]], pct
+    for s, e in work_segments(cfg, now, resets_at):
+        curva.append([s.isoformat(), round(cum, 1)])
+        cum += rate * (e - s).total_seconds() / 60
+        curva.append([e.isoformat(), round(cum, 1)])
     return {
         "pct": round(pct, 1),
         "reset": resets_at.isoformat(),
-        "esaurito_il": hit.isoformat() if hit and hit < resets_at else None,
-        "al_reset": round(pct + rate * (resets_at - now).total_seconds() / 60, 1),
+        "esaurito_il": hit.isoformat() if hit else None,
+        "al_reset": round(pct + rate * work_minutes(cfg, now, resets_at), 1),
+        "curva": curva,  # [t, proiezione]: sale solo dentro le fasce di lavoro
     }
 
 
@@ -253,6 +264,13 @@ if __name__ == "__main__":
           {"t": "2026-11-25T09:00:00+01:00", "kind": "seven_day", "pct": 34, "resetsAt": reset.isoformat()}]
     assert rate_today(cfg, st, 40.0, reset, now.replace(tzinfo=None).astimezone()) == 2.0
     assert f["curva"][-1][2] == 100.0, f["curva"][-1]   # il budget arriva a 100 al reset
+
+    # sessione 12:00-17:00, adesso 13:30 al 30%: lavorato 12-13 = 60 min (0.5%/min), restano 14:30-17:00 = 150 min
+    f5 = forecast_5h(cfg, 30.0, datetime(2026, 11, 25, 17, 0, tzinfo=tz), datetime(2026, 11, 25, 13, 30, tzinfo=tz))
+    assert f5["al_reset"] == 105.0 and f5["esaurito_il"].startswith("2026-11-25T16:50"), f5
+    # fuori fascia (sera) la curva è piatta
+    fn = forecast_5h(cfg, 30.0, datetime(2026, 11, 25, 23, 0, tzinfo=tz), datetime(2026, 11, 25, 20, 0, tzinfo=tz))
+    assert fn["al_reset"] == 30.0 and fn["esaurito_il"] is None, fn
 
     r = "2026-11-30T00:00:00+01:00"
     st = [{"t": "2026-11-24T10:00:00+01:00", "kind": "seven_day", "pct": 10, "resetsAt": r},

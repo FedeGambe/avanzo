@@ -131,12 +131,26 @@ function smoothPath(P) {
 // ref = {v, label}: linea di riferimento (il budget). gaps: buchi tratteggiati, le serie s.gappy si interrompono.
 // marks = [{t, v, label}]: punto evidenziato (quando finisce il limite). strip: ore di lavoro come striscia sull'asse.
 const lines = (el, o) => fitted(el, () => drawLines(el, o));
-function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt = null, ref = null, gaps = [], marks = [], strip = false, label = "", unit = "" }) {
+function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt = null, ref = null, gaps = [], marks = [], strip = false, label = "", unit = "", compact = false, perDay = false }) {
   const H = el._h;
   const W = width(el), vals = series.flatMap(s => s.pts.map(p => p[1]));
   const step = yfmt && nice(Math.max(...vals, ref?.v || 0, 1e-9) * 1.15 / 4); // 15% di margine sopra il picco
   const ymax = yfmt ? step * 4 : 105; // ponytail: oltre il 100% il limite è finito, basta vedere che lo supera
-  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => TOP + (1 - Math.min(v, ymax) / ymax) * (H - TOP - B);
+  // compact: l'asse conta solo le fasce di lavoro (warp = ms di lavoro da x0); fuori fascia i punti cadono sul bordo
+  const wb = bands, tot = bands.reduce((a, [s, e]) => a + e - s, 0);
+  compact = compact && tot > 0;
+  const warp = t => { let a = 0; for (const [s, e] of wb) { if (t >= e) a += e - s; else { if (t > s) a += t - s; break; } } return a; };
+  const unwarp = w => { for (const [s, e] of wb) { if (w <= e - s) return s + w; w -= e - s; } return x1; };
+  const XW = w => L + w / tot * (W - L - R);
+  const X = compact ? t => XW(warp(t)) : t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => TOP + (1 - Math.min(v, ymax) / ymax) * (H - TOP - B);
+  if (compact) { // etichette al centro delle fasce del giorno, solo giorni con lavoro; separatori ai confini tra giorni
+    ticks = perDay
+      ? ticks.flatMap(([t, lab]) => { const b = wb.filter(([s, e]) => e > t - 432e5 && s < t + 432e5); return b.length ? [[b, lab]] : []; })
+          .map(([b, lab]) => [{ x: XW((warp(b[0][0]) + warp(b.at(-1)[1])) / 2) }, lab])
+      : ticks.filter(([t]) => wb.some(([s, e]) => t >= s && t <= e)); // etichette orarie: solo quelle dentro le fasce
+    days = days.filter(t => wb.some(([s]) => s >= t && s < t + 864e5));
+    bands = []; // tutto è lavoro: niente campitura
+  }
   const now = Date.now(), hatch = `hatch-${el.id}`;
   let g = `<defs><pattern id="${hatch}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>`;
   g += bands.map(([s, e]) => strip
@@ -156,8 +170,9 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
   g += days.map(t => `<line class="day" x1="${X(t)}" x2="${X(t)}" y1="${TOP}" y2="${H - B}"/>`).join("");
   // etichette dell'asse diradate: almeno 52px tra una e l'altra, così non si sovrappongono sugli schermi stretti
   let lastX = -1e9;
-  g += ticks.filter(([t]) => { const x = X(t); if (x < L - 1 || x > W - R + 1 || x - lastX < 52) return false; lastX = x; return true; })
-    .map(([t, lab]) => `<text x="${X(t)}" y="${H - 7}" text-anchor="middle">${lab}</text>`).join("");
+  const TX = t => t.x ?? X(t);
+  g += ticks.filter(([t]) => { const x = TX(t); if (x < L - 1 || x > W - R + 1 || x - lastX < 52) return false; lastX = x; return true; })
+    .map(([t, lab]) => `<text x="${TX(t)}" y="${H - 7}" text-anchor="middle">${lab}</text>`).join("");
   if (now > x0 && now < x1) g += `<line class="now" x1="${X(now)}" x2="${X(now)}" y1="${TOP - 6}" y2="${H - B}"/><text x="${X(now)}" y="${TOP - 4}" text-anchor="middle" class="vlab">adesso</text>`;
   for (const s of series) {
     for (const seg of s.gappy ? segments(s.pts, gaps) : [s.pts]) {
@@ -198,11 +213,11 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
   el.querySelectorAll(".lg").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", !el.classList.toggle("off-" + b.dataset.cls)));
 
   const svg = el.querySelector("svg"), hov = svg.querySelector(".hov"), cross = hov.querySelector("line"), dots = hov.querySelectorAll("circle");
-  const snap = (x1 - x0) * 14 / (W - L - R);
+  const snap = (compact ? tot : x1 - x0) * 14 / (W - L - R);
   const hit = svg.querySelector(".hit");
   hit.onmousemove = e => {
-    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
-    showAt(x0 + (px - L) / (W - L - R) * (x1 - x0), e);
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, f = (px - L) / (W - L - R);
+    showAt(compact ? unwarp(f * tot) : x0 + f * (x1 - x0), e);
   };
   // tastiera: istanti di tutte le serie visibili, in ordine; ←/→ passano al precedente/successivo
   const times = [...new Set(series.flatMap(s => s.pts.map(p => p[0])))].filter(t => t >= x0 && t <= x1).sort((a, b) => a - b);
