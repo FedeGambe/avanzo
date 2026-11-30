@@ -54,11 +54,11 @@ Il link è `--pen-ink` sottolineato. L'arancio pieno è solo l'azione primaria, 
 
 ## Widget di stato (Dashboard)
 
-Cinque widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione 5h** (quanto è usato, a numero e con le dieci tacche), **Ritmo adesso** (punti/h contro budget, freccia di tendenza, sparkline delle ultime 3 ore), **Finisce verso + Prossima mossa** (widget doppio: il primo limite che finisce prima del reset oppure "In linea"; ping, reset o prossima finestra), **Token oggi** (barre degli ultimi 7 giorni, link ad Analisi).
+Cinque widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione 5h** (quanto è usato, a numero e con le dieci tacche), **Ritmo adesso** (punti/h contro budget, freccia di tendenza, sparkline delle ultime 3 ore), **Finisce verso + Prossima mossa** (widget doppio: il primo limite che finisce prima del reset oppure "In linea", sempre con il valore "al reset circa N%"; ping, reset o prossima finestra), **Token oggi** (barre degli ultimi 7 giorni, link ad Analisi).
 
 - I widget sono neutri: niente fondo o bordo colorato. Lo stato (`ok`/`warn`/`bad`) sta solo nelle tacche dell'uso e nei verdetti dei pannelli sotto, con gli stessi modelli (`weekView`, `stateAt` in `src/app.js`): non si contraddicono mai.
 - Sotto 1280 px sono 3 per riga, sotto 700 px 2 (il doppio a tutta riga) e senza sparkline.
-- Il livello del marchio non è nei widget: le tacche dicono già l'uso.
+- Il livello del marchio sta nei pannelli Settimana e Sessione, a sinistra del verdetto; nei widget l'uso lo dicono le tacche.
 
 ## Tipografia
 
@@ -70,7 +70,7 @@ Cinque widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione
 
 Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; gli stessi come file in `brand/elementi/`. Ognuno ha un compito; solo il piede è decorazione.
 
-- **Livello** (`livello()`): (oggi non usato nei widget) il marchio si svuota con il consumo. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
+- **Livello** (`livello()`): a sinistra del verdetto di Settimana e Sessione 5h il marchio si svuota con il consumo. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
 - **Caricamento** (`caricamento()`): le barre del prompt si accendono in sequenza; fermo con `prefers-reduced-motion`.
 - **Tacche:** "Usato" è fatto di dieci barrette arrotondate. Stati e titoli dei pannelli usano barrette, non pallini.
 - **Grafico vuoto:** marchio in filigrana sopra il messaggio.
