@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Analisi · Avanzo</title>
+<title data-i18n="title.analisi">Analisi · Avanzo</title>
 <script>{const m=matchMedia("(prefers-color-scheme: dark)"),r=document.documentElement,f=()=>{const t=localStorage.tema||"scuro";r.dataset.tema=t;r.dataset.scuro=t=="auto"?m.matches:t=="scuro"};f();m.onchange=f;window.setTema=t=>{localStorage.tema=t;f()}}</script>
 <link rel="stylesheet" href="/style.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,12 +17,13 @@
 </svg>
 <main>
   <header data-filtro data-progetto><!-- Analisi --></header>
-  <div class="vbar"><div class="vtabs" role="group" aria-label="Vista" id="viste"></div></div>
+  <div class="vbar"><div class="vtabs" role="group" data-i18n-aria="view.aria" id="viste"></div></div>
   <div class="vista" id="vista"></div>
 </main>
-<dialog id="dlg" aria-labelledby="dlg-title"><h3 id="dlg-title"></h3><div id="dlg-body"></div><form method="dialog"><button autofocus>Chiudi</button></form></dialog>
+<dialog id="dlg" aria-labelledby="dlg-title"><h3 id="dlg-title"></h3><div id="dlg-body"></div><form method="dialog"><button autofocus data-i18n="close">Chiudi</button></form></dialog>
 <div id="tip" role="tooltip" hidden></div>
 <p id="sr" class="sr" aria-live="polite"></p>
+<script src="/i18n.js"></script>
 <script src="/shell.js"></script>
 <script src="/grafici.js"></script>
 <script src="/analisi.js"></script>

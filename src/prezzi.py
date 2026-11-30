@@ -14,8 +14,10 @@ import time
 import urllib.request
 from pathlib import Path
 
+import archivio
+
 URL = "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json"
-CACHE = Path(__file__).resolve().parent.parent / "data" / "prezzi.json"
+CACHE = archivio.DATA / "prezzi.json"
 TTL = 24 * 3600
 
 CAMPI = ("input_cost_per_token", "output_cost_per_token", "cache_creation_input_token_cost",

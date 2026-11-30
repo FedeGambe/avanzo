@@ -9,20 +9,18 @@ const weekState = (w, rate) => stateAt(w.pct + rate * w.ore_lavoro_rimaste);
 // sfora ma al ritmo di oggi arrivi al reset in linea — l'utente sta già facendo la cosa giusta, la pagina lo dice.
 function weekView(w) {
   const oggi = w.ritmo_oggi, today = oggi == null ? null : Math.round(w.pct + oggi * w.ore_lavoro_rimaste);
-  if (!w.esaurito_il) return { cls: "ok", recover: false, today, short: "Settimana in linea" };
+  if (!w.esaurito_il) return { cls: "ok", recover: false, today, short: t("wk.ok") };
   const recover = today != null && today <= 100;
   return { cls: recover ? "warn" : stateAt(w.previsto_al_reset), recover, today,
-    short: recover ? "Settimana: in recupero" : `Settimana: finisce verso ${versoGiorno(w.esaurito_il)}` };
+    short: recover ? t("wk.recover") : t("wk.ends", { when: versoGiorno(w.esaurito_il) }) };
 }
-// "il 46%" ma "l'88%", "l'11%", "l'1%": articolo davanti ai numeri che iniziano per vocale
-const ilPc = n => `${n === 1 || n === 11 || String(n)[0] === "8" ? "l'" : "il "}${n}%`;
-const punti = v => `${f1(v)} ${Math.abs(v - 1) < .05 ? "punto" : "punti"}`;
+const punti = v => t("punti", { n: Math.abs(v - 1) < .05 ? 1 : 2, v: f1(v) });
 // reset/len: la barra grigia segna dove saresti a orologio (uso lineare sull'intera finestra, ore di lavoro ignorate)
 const meter = (p, state, reset, len) => {
   const m = `<div class="meter${state && state !== "ok" ? " " + state : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
   if (!reset) return m;
   const at = Math.max(0, Math.min(100, 100 - (T(reset) - Date.now()) / len * 100));
-  return `<div class="mk">${m}<b style="left:${at}%" title="Uso lineare a orologio: ${Math.round(at)}%"></b></div>`;
+  return `<div class="mk">${m}<b style="left:${at}%" title="${t("meter.tip", { n: Math.round(at) })}"></b></div>`;
 };
 let last = null, burnMode = "oggi";
 
@@ -44,28 +42,26 @@ function burn(d) {
     const m0 = new Date(x0).setHours(0, 0, 0, 0), mids = Array.from({ length: 9 }, (_, i) => m0 + i * 864e5);
     ticks = mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]);
     days = mids.filter(t => t > x0 && t < x1);
-    fmt = t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    fmt = x => new Date(x).toLocaleString(LANG, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   }
   const pts = all.filter(p => p[0] >= x0 && p[0] <= x1), cur = all.at(-1)[1];
-  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, unit: "punti/h", bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps, compact: onlyWork.burn, perDay: burnMode !== "oggi",
-    label: `Ritmo di consumo, ${burnMode === "oggi" ? "oggi" : "settimana"}: ${f1(cur)} punti nell'ultima ora, budget ${f1(budget)} punti/h`,
-    ref: { v: budget, label: `budget ${f1(budget)} punti/h` },
-    series: [{ cls: "consumo", name: "ultima ora (punti/h)", pts, smooth: true, area: true, overRef: true, gappy: true, fmt: v => `${f1(v)} punti/h` }] });
+  lines(el, { x0, x1, ticks, days, fmt, yfmt: f1, unit: t("u.ph"), bands: workBands(cfg, x0, x1), strip: burnMode === "oggi", gaps, compact: onlyWork.burn, perDay: burnMode !== "oggi",
+    label: t("burn.label", { per: t(burnMode === "oggi" ? "per.today" : "per.week"), cur: f1(cur), b: f1(budget) }),
+    ref: { v: budget, label: t("burn.ref", { b: f1(budget) }) },
+    series: [{ cls: "consumo", name: t("burn.series"), pts, smooth: true, area: true, overRef: true, gappy: true, fmt: v => `${f1(v)} ${t("u.ph")}` }] });
 
   // Frase: oggi = ritmo adesso e tendenza; settimana = picco e buchi. Sopra il budget è ambra: il rosso è solo per il limite che finisce.
   if (burnMode === "settimana") {
     const peak = pts.reduce((b, p) => p[1] > b[1] ? p : b, pts[0]);
-    $("burn-msg").innerHTML = `Picco della settimana: <b>${f1(peak[1])} punti/h</b> (${when(peak[0])}). Budget attuale ${f1(budget)} punti/h.`
-      + (gaps.length ? ` Le zone tratteggiate sono ore senza misure: il consumo c'è stato, ma non si sa quando.` : "");
+    $("burn-msg").innerHTML = t("burn.peak", { v: f1(peak[1]), when: when(peak[0]), b: f1(budget) }) + (gaps.length ? t("burn.gaps") : "");
     return;
   }
   const before = [...all].reverse().find(p => p[0] <= now - 18e5)?.[1];
-  const trend = before == null ? "" : Math.abs(cur - before) < .5 ? ", stabile nell'ultima mezz'ora"
-    : `, ${cur > before ? "in aumento" : "in calo"} nell'ultima mezz'ora (era ${f1(before)})`;
+  const trend = before == null ? "" : Math.abs(cur - before) < .5 ? t("burn.t.flat") : t(cur > before ? "burn.t.up" : "burn.t.down", { v: f1(before) });
   const st = weekState(w, cur);
-  const vsB = cur <= budget ? ` <b class="ok">Entro il budget di ${f1(budget)} punti/h.</b>`
-    : ` <b class="${st}">Sopra il budget di ${f1(cur - budget)} punti/h${st === "bad" ? ": a questo ritmo il limite finisce prima del reset" : ""}.</b>`;
-  $("burn-msg").innerHTML = `Ultima ora: <b>${punti(cur)}</b>${trend}.${vsB}`;
+  const vsB = cur <= budget ? ` <b class="ok">${t("burn.in", { b: f1(budget) })}</b>`
+    : ` <b class="${st}">${t("burn.over", { d: f1(cur - budget) })}${st === "bad" ? t("burn.overbad") : ""}.</b>`;
+  $("burn-msg").innerHTML = t("burn.last", { p: punti(cur), trend, vsb: vsB });
 }
 document.querySelectorAll("[data-burn]").forEach(b => b.onclick = () => {
   burnMode = b.dataset.burn;
@@ -96,15 +92,15 @@ function drawCharts(d) {
     const m0 = new Date(x0).setHours(0, 0, 0, 0);
     const mids = Array.from({ length: 9 }, (_, i) => m0 + i * 864e5);
     lines($("ch-week"), {
-      x0, x1, fmt: t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+      x0, x1, fmt: x => new Date(x).toLocaleString(LANG, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
       ticks: mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]),
       days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), strip: true, compact: onlyWork.week, perDay: true, gaps: dataGaps(st, w.reset), // buchi: solo campitura a righe, la linea li attraversa
-      marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, cls: weekView(w).cls, label: `${weekView(w).recover ? "con la media della settimana: " : ""}finisce verso ${versoGiorno(w.esaurito_il)}` }] : [],
-      label: `Settimana: usato ${pc(w.pct)}, ${w.esaurito_il ? `a questo ritmo finisce verso ${versoGiorno(w.esaurito_il)}` : `al reset circa ${Math.round(w.previsto_al_reset)}%`}`,
+      marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, cls: weekView(w).cls, label: (weekView(w).recover ? t("mark.avg") : "") + t("mark.ends", { when: versoGiorno(w.esaurito_il) }) }] : [],
+      label: w.esaurito_il ? t("wk.lab.ends", { pc: pc(w.pct), when: versoGiorno(w.esaurito_il) }) : t("wk.lab.ok", { pc: pc(w.pct), n: Math.round(w.previsto_al_reset) }),
       series: [
-        { cls: "budget", name: "budget fino al reset", pts: w.curva.map(c => [T(c[0]), c[2]]), fmt: v => `circa ${Math.round(v)}%` },
-        { cls: "proiez", name: "proiezione", pts: w.curva.map(c => [T(c[0]), c[1]]), fmt: v => `circa ${Math.round(v)}%` },
-        { cls: "reale", name: "reale", pts: wLine, dots: reale, smooth: true }, // linea continua e smussata su tutti i punti, senza buchi
+        { cls: "budget", name: t("ser.budget"), pts: w.curva.map(c => [T(c[0]), c[2]]), fmt: v => t("approx", { n: Math.round(v) }) },
+        { cls: "proiez", name: t("ser.proj"), pts: w.curva.map(c => [T(c[0]), c[1]]), fmt: v => t("approx", { n: Math.round(v) }) },
+        { cls: "reale", name: t("ser.real"), pts: wLine, dots: reale, smooth: true }, // linea continua e smussata su tutti i punti, senza buchi
       ],
     });
   }
@@ -119,11 +115,11 @@ function drawCharts(d) {
     lines($("ch-sess"), {
       x0, x1, fmt: hhmm, bands: workBands(cfg, x0, x1), strip: true, compact: onlyWork.sess,
       ticks: Array.from({ length: 6 }, (_, i) => x0 + i * 36e5).map(t => [t, hhmm(t)]),
-      marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, cls: "bad", label: `finisce verso le ${verso(s.esaurito_il)}` }] : [],
-      label: `Sessione 5h: usato ${pc(s.pct)}, ${s.esaurito_il ? `a questo ritmo finisce verso le ${verso(s.esaurito_il)}` : `al reset circa ${Math.round(s.al_reset)}%`}`,
+      marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, cls: "bad", label: t("mark.ends.at", { t: verso(s.esaurito_il) }) }] : [],
+      label: s.esaurito_il ? t("sess.lab.ends", { pc: pc(s.pct), t: verso(s.esaurito_il) }) : t("sess.lab.ok", { pc: pc(s.pct), n: Math.round(s.al_reset) }),
       series: [
-        { cls: "proiez", name: "proiezione", pts: proj, fmt: v => `circa ${Math.round(v)}%` },
-        { cls: "reale", name: "reale", pts: reale.length ? [...reale, lastPt] : reale, dots: reale, gappy: true },
+        { cls: "proiez", name: t("ser.proj"), pts: proj, fmt: v => t("approx", { n: Math.round(v) }) },
+        { cls: "reale", name: t("ser.real"), pts: reale.length ? [...reale, lastPt] : reale, dots: reale, gappy: true },
       ],
     });
   }
@@ -133,12 +129,12 @@ function drawCharts(d) {
 function freshness(iso) {
   if (!iso) return;
   const m = Math.round((Date.now() - T(iso)) / 6e4);
-  const ago = m < 1 ? "adesso" : m < 60 ? `${m} min fa` : m < 1440 ? `${Math.round(m / 60)} h fa` : `${Math.round(m / 1440)} giorni fa`;
+  const ago = m < 1 ? t("ago.now") : m < 60 ? t("ago.min", { n: m }) : m < 1440 ? t("ago.h", { n: Math.round(m / 60) }) : t("ago.d", { n: Math.round(m / 1440) });
   const inWork = last && workBands(last.config, Date.now() - 1, Date.now() + 1).length > 0;
   $("fresh").innerHTML = m > 120
-    ? `<span class="bad">Ultimo dato ${ago} (${when(iso)}): il mod non sta inviando. Controlla che il plugin tempo sia installato e attivo.</span>`
-    : m > 30 && inWork ? `<span class="warn">Ultimo dato ${ago}: se usi Claude Code altrove i valori sono indietro</span>`
-    : `Ultimo dato ${ago}`;
+    ? `<span class="bad">${t("fresh.stale", { ago, when: when(iso) })}</span>`
+    : m > 30 && inWork ? `<span class="warn">${t("fresh.behind", { ago })}</span>`
+    : t("fresh.ok", { ago });
 }
 
 // Minuti dalla mezzanotte di oggi (0 se l'istante è di ieri).
@@ -156,11 +152,11 @@ function timeline(cfg, piano, reali) {
   const work = (s, e) => cfg.fasce.reduce((t, [fs, fe]) => t + Math.max(0, Math.min(e, min(fe)) - Math.max(s, min(fs))), 0);
   const blk = (cls, i, s, e, tipHtml, text) => `<div class="blk ${cls}" tabindex="0" role="img" aria-label="${plain(tipHtml)}" data-k="tl:${cls}:${i}" style="${pos(s, e)}" data-tip="${tipHtml}">${text}</div>`;
   $("tl").innerHTML =
-    cfg.fasce.map(([s, e], i) => `<div class="work" tabindex="0" role="img" aria-label="Orario di lavoro ${s}–${e}" data-k="tl:work:${i}" style="${pos(min(s), min(e))}" data-tip="<b>Orario di lavoro</b><br>${s}–${e}"></div>`).join("") +
-    real.map(([s, e], i) => blk("real", i, s, e, `<b>Finestra reale di oggi</b><br>${fmtMin(s)}–${fmtMin(e)} (circa)<br>${f1(work(s, e) / 60)} h in orario di lavoro`, `${fmtMin(s)}–${fmtMin(e)} reale`)).join("") +
-    piano.finestre.map((w, i) => blk("win", i, min(w.inizio), min(w.fine), `<b>Finestra consigliata</b><br>${w.inizio}–${w.fine}<br>${f1(w.lavoro_min / 60)} h in orario di lavoro`, `${w.inizio}–${w.fine} · ${f1(w.lavoro_min / 60)} h`)).join("");
+    cfg.fasce.map(([s, e], i) => `<div class="work" tabindex="0" role="img" aria-label="${t("tl.work")} ${s}–${e}" data-k="tl:work:${i}" style="${pos(min(s), min(e))}" data-tip="<b>${t("tl.work")}</b><br>${s}–${e}"></div>`).join("") +
+    real.map(([s, e], i) => blk("real", i, s, e, `<b>${t("tl.realwin")}</b><br>${fmtMin(s)}–${fmtMin(e)} (${t("tl.approx")})<br>${t("tl.workh", { h: f1(work(s, e) / 60) })}`, `${fmtMin(s)}–${fmtMin(e)} ${t("tl.real")}`)).join("") +
+    piano.finestre.map((w, i) => blk("win", i, min(w.inizio), min(w.fine), `<b>${t("tl.rec")}</b><br>${w.inizio}–${w.fine}<br>${t("tl.workh", { h: f1(w.lavoro_min / 60) })}`, `${w.inizio}–${w.fine} · ${f1(w.lavoro_min / 60)} h`)).join("");
   const nm = nowMin();
-  if (nm > a && nm < b) $("tl").insertAdjacentHTML("beforeend", `<div class="now" style="left:${P(nm)}%"><span>adesso</span></div>`);
+  if (nm > a && nm < b) $("tl").insertAdjacentHTML("beforeend", `<div class="now" style="left:${P(nm)}%"><span>${t("tl.now")}</span></div>`);
   // testo dei blocchi nascosto quando non entra: resta nel tooltip
   $("tl").querySelectorAll(".blk").forEach(el => el.classList.toggle("tight", el.scrollWidth > el.clientWidth + 1));
   // ore nello stesso formato dei grafici, diradate per stare ad almeno 48px
@@ -191,26 +187,26 @@ const wd2 = (a, b) => `<div class="wd due" role="group" aria-label="${esc(plain(
 function widgets(d) {
   const w = d.settimana, s = d.sessione, tok = d.token || {}, now = Date.now(), out = [];
   // l'uso si legge dalle tacche (colorate dallo stato, come i verdetti sotto); il resto del widget è neutro
-  if (w) out.push(wd("Settimana", `<span>${Math.round(w.pct)}%<small> usato</small></span>`, `reset ${when(w.reset)}`, "", meter(w.pct, weekView(w).recover ? "" : weekView(w).cls, w.reset, 6048e5)));
-  if (s) out.push(wd("Sessione 5h", `<span>${Math.round(s.pct)}%<small> usato</small></span>`, `reset ${hhmm(s.reset)}, tra ${dur(Math.max(0, (T(s.reset) - now) / 6e4))}`, "", meter(s.pct, s.esaurito_il && "bad", s.reset, 18e6)));
+  if (w) out.push(wd(t("sec.week"), `<span>${Math.round(w.pct)}%<small> ${t("w.used")}</small></span>`, t("w.reset", { when: when(w.reset) }), "", meter(w.pct, weekView(w).recover ? "" : weekView(w).cls, w.reset, 6048e5)));
+  if (s) out.push(wd(t("sec.sess"), `<span>${Math.round(s.pct)}%<small> ${t("w.used")}</small></span>`, t("w.reset.in", { t: hhmm(s.reset), d: dur(Math.max(0, (T(s.reset) - now) / 6e4)) }), "", meter(s.pct, s.esaurito_il && "bad", s.reset, 18e6)));
   // ritmo adesso: punti/h dell'ultima ora contro il budget orario, con la tendenza dell'ultima mezz'ora
   const all = (w?.consumo || []).map(([t, v]) => [T(t), v]);
   if (w && all.length >= 2) {
     const cur = all.at(-1)[1], b = w.budget_ora, before = [...all].reverse().find(p => p[0] <= now - 18e5)?.[1];
-    const trend = before == null ? "" : Math.abs(cur - before) < .5 ? "stabile" : cur > before ? "in aumento" : "in calo";
-    const arrow = trend === "stabile" ? "→" : trend === "in aumento" ? "↑" : trend === "in calo" ? "↓" : "";
-    out.push(wd("Ritmo adesso", `${arrow ? `<span aria-hidden="true">${arrow}</span>` : ""}<span>${f1(cur)}<small> punti/h</small></span>`,
-      `${cur <= b ? "entro" : "sopra"} il budget di ${f1(b)}${trend ? ` · ${trend}` : ""}`, spark(all.filter(p => p[0] >= now - 3 * 36e5), now - 3 * 36e5, now, b)));
-  } else out.push(wd("Ritmo adesso", "–", "servono almeno due misure"));
+    const dir = before == null ? "" : Math.abs(cur - before) < .5 ? "flat" : cur > before ? "up" : "down", trend = dir && t("tr." + dir);
+    const arrow = { flat: "→", up: "↑", down: "↓" }[dir] || "";
+    out.push(wd(t("w.pace"), `${arrow ? `<span aria-hidden="true">${arrow}</span>` : ""}<span>${f1(cur)}<small> ${t("u.ph")}</small></span>`,
+      `${t(cur <= b ? "w.pace.within" : "w.pace.above", { b: f1(b) })}${trend ? ` · ${trend}` : ""}`, spark(all.filter(p => p[0] >= now - 3 * 36e5), now - 3 * 36e5, now, b)));
+  } else out.push(wd(t("w.pace"), "–", t("w.need2")));
   // quando finisce: il primo limite che finisce prima del reset (sessione o settimana), altrimenti "in linea"; accanto, la prossima mossa
   const fin = [];
-  if (s?.esaurito_il) fin.push({ iso: s.esaurito_il, val: verso(s.esaurito_il), sub: `sessione, prima del reset delle ${hhmm(s.reset)}<br>al reset circa ${Math.round(s.al_reset)}%` });
-  if (w?.esaurito_il) { const v = weekView(w); fin.push({ iso: w.esaurito_il, val: versoGiorno(w.esaurito_il), sub: v.recover ? `settimana con la media; al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}` : "settimana, a questo ritmo" }) }
+  if (s?.esaurito_il) fin.push({ iso: s.esaurito_il, val: verso(s.esaurito_il), sub: t("fin.sess", { t: hhmm(s.reset), n: Math.round(s.al_reset) }) });
+  if (w?.esaurito_il) { const v = weekView(w); fin.push({ iso: w.esaurito_il, val: versoGiorno(w.esaurito_il), sub: v.recover ? t("fin.recover", { pc: ilPc(v.today) }) : t("fin.week") }) }
   fin.sort((a, b) => T(a.iso) - T(b.iso));
   const ns = nextStep(d);
-  out.push(wd2(["Finisce verso", fin[0]?.val ?? (s || w ? "In linea" : "–"), fin[0]?.sub ?? (s || w ? `al reset circa ${w ? Math.round(w.previsto_al_reset) + "% settimana" : ""}${w && s ? ", " : ""}${s ? Math.round(s.al_reset) + "% sessione" : ""}` : "nessun dato")], ["Prossima mossa", ns.at, ns.txt]));
-  out.push(wd("Token oggi", `<span>${tok.oggi ? tk(tok.oggi.totale) : "–"}</span>`,
-    `${tok.settimana ? `${tk(tok.settimana.totale)} dal reset · ` : ""}<a href="/analisi#token" data-k="wd:analisi">Analisi</a>`, barSpark((tok.giornaliero || []).slice(-7).map(r => r.totale))));
+  out.push(wd2([t("w.ends"), fin[0]?.val ?? (s || w ? t("w.ontrack") : "–"), fin[0]?.sub ?? (s || w ? t("fin.atreset", { parts: [w && t("fin.pw", { n: Math.round(w.previsto_al_reset) }), s && t("fin.ps", { n: Math.round(s.al_reset) })].filter(Boolean).join(", ") }) : t("w.nodata"))], [t("w.next"), ns.at, ns.txt]));
+  out.push(wd(t("w.tokens"), `<span>${tok.oggi ? tk(tok.oggi.totale) : "–"}</span>`,
+    `${tok.settimana ? t("w.sincereset", { v: tk(tok.settimana.totale) }) : ""}<a href="/analisi#token" data-k="wd:analisi">${t("nav.analisi")}</a>`, barSpark((tok.giornaliero || []).slice(-7).map(r => r.totale))));
   $("widgets").innerHTML = out.join("");
 }
 // Verdetto in due righe: la prima risponde a "ci sto dentro?", la seconda dice cosa fare.
@@ -221,14 +217,14 @@ function week(d) {
   const w = d.settimana;
   if (!w) return;
   const v = weekView(w), st = v.cls;
-  const avg = `media della settimana ${f1(w.ritmo_ora)} punti/h, budget ${f1(w.budget_ora)}`;
-  const cap = ` Per arrivare al reset resta sotto il ${Math.floor(w.a_fine_oggi_max)}% a fine giornata.`;
-  $("week-meta").textContent = `reset ${when(w.reset)}`;
+  const avgP = { r: f1(w.ritmo_ora), b: f1(w.budget_ora) };
+  const cap = t("v.week.cap", { n: Math.floor(w.a_fine_oggi_max) });
+  $("week-meta").textContent = t("w.reset", { when: when(w.reset) });
   setLive("week-msg", !w.esaurito_il
-    ? verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(w.previsto_al_reset))}.`, ` Ore di lavoro: ${w.ore_lavoro_fatte} fatte, ${w.ore_lavoro_rimaste} rimaste.`, "lv-week")
+    ? verdict("ok", t("v.ok", { pc: ilPc(Math.round(w.previsto_al_reset)) }), t("v.week.hours", { a: w.ore_lavoro_fatte, b: w.ore_lavoro_rimaste }), "lv-week")
     : v.recover
-    ? verdict("warn", `In recupero: al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}.`, ` Con la ${avg}, il limite finirebbe verso ${versoGiorno(w.esaurito_il)}.${cap}`, "lv-week")
-    : verdict(st, `A questo ritmo il limite finisce verso ${versoGiorno(w.esaurito_il)}.`, ` In base alla ${avg}.${cap}`, "lv-week"));
+    ? verdict("warn", t("v.week.rec", { pc: ilPc(v.today) }), t("v.week.rec.rest", { ...avgP, when: versoGiorno(w.esaurito_il), cap }), "lv-week")
+    : verdict(st, t("v.week.bad", { when: versoGiorno(w.esaurito_il) }), t("v.week.bad.rest", { ...avgP, cap }), "lv-week"));
   livello($("lv-week"), w.pct, st);
 }
 
@@ -236,12 +232,12 @@ function session(d) {
   const s = d.sessione;
   if (!s) return;
   const left = Math.max(0, Math.round((T(s.reset) - Date.now()) / 6e4));
-  $("sess-meta").textContent = `reset ${hhmm(s.reset)} · tra ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`}`;
+  $("sess-meta").textContent = t("sess.meta", { t: hhmm(s.reset), d: left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min` });
   // ritmo massimo per arrivare al reset senza finire: punti rimasti diviso ore rimaste
   const maxRate = left > 0 ? Math.max(0, 100 - s.pct) / (left / 60) : 0;
   setLive("sess-msg", s.esaurito_il
-    ? verdict("bad", `A questo ritmo finisce verso le ${verso(s.esaurito_il)}, prima del reset.`, ` Per arrivare alle ${hhmm(s.reset)} resta sotto ${f1(maxRate)} punti/h, oppure fermati: alle ${hhmm(s.reset)} riparte da zero.`, "lv-sess")
-    : verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(s.al_reset))}.`, ` Alle ${hhmm(s.reset)} riparte da zero.`, "lv-sess"));
+    ? verdict("bad", t("v.sess.bad", { t: verso(s.esaurito_il) }), t("v.sess.bad.rest", { r: hhmm(s.reset), m: f1(maxRate) }), "lv-sess")
+    : verdict("ok", t("v.ok", { pc: ilPc(Math.round(s.al_reset)) }), t("v.sess.ok.rest", { r: hhmm(s.reset) }), "lv-sess"));
   livello($("lv-sess"), s.pct, s.esaurito_il ? "bad" : "ok");
 }
 
@@ -249,27 +245,27 @@ function session(d) {
 // (le finestre reali possono essere sfalsate dal piano); senza sessione aperta: la prossima finestra consigliata.
 function nextStep(d) {
   const nm = nowMin(), reali = d.finestre_oggi || [], s = d.sessione, piano = d.piano;
-  if (!reali.length && nm < min(piano.ping)) return { at: piano.ping, txt: `ping consigliato · tra ${dur(min(piano.ping) - nm)}`, short: `ping ${piano.ping}` };
+  if (!reali.length && nm < min(piano.ping)) return { at: piano.ping, txt: t("ns.ping", { d: dur(min(piano.ping) - nm) }), short: t("ns.ping.s", { t: piano.ping }) };
   if (s && T(s.reset) > Date.now()) {
     const r = hhmm(s.reset), m = (T(s.reset) - Date.now()) / 6e4;
-    return { at: r, txt: `la sessione riparte da zero · tra ${dur(m)}`, short: `riparte alle ${r}` };
+    return { at: r, txt: t("ns.restart", { d: dur(m) }), short: t("ns.restart.s", { r }) };
   }
   const next = piano.finestre.find(f => min(f.inizio) > nm);
-  return next ? { at: next.inizio, txt: `prossima finestra consigliata · tra ${dur(min(next.inizio) - nm)}`, short: `prossima finestra ${next.inizio}` }
-    : { at: "–", txt: "nessun'altra finestra consigliata oggi", short: "" };
+  return next ? { at: next.inizio, txt: t("ns.next", { d: dur(min(next.inizio) - nm) }), short: t("ns.next.s", { t: next.inizio }) }
+    : { at: "–", txt: t("ns.none"), short: "" };
 }
 
 function render(d) {
   const { config: cfg, piano } = d, reali = d.finestre_oggi || [];
   keepFocus(() => {
     widgets(d);
-    $("ping-txt").innerHTML = `ping consigliato <b>${piano.ping}</b>`;
-    $("plan-meta").textContent = `Con il ping ${piano.finestre.length} finestre da 5h cadono in orario di lavoro, senza solo ${piano.finestre_senza_ping}`;
+    $("ping-txt").innerHTML = t("plan.ping", { t: piano.ping });
+    $("plan-meta").textContent = t("plan.meta", { n: piano.finestre.length, m: piano.finestre_senza_ping });
     const diff = reali.length ? Math.round(minToday(reali[0]) - min(piano.ping)) : 0;
     $("real-txt").innerHTML = reali.length
-      ? `prima sessione oggi <b>${hhmm(reali[0])}</b> (circa), ${diff === 0 ? "in linea col ping" : `${Math.abs(diff)} min ${diff > 0 ? "dopo il" : "prima del"} ping`}`
-        + (reali.length > 1 ? ` · poi ${reali.slice(1).map(hhmm).join(", ")}` : "")
-      : "nessuna sessione oggi";
+      ? t("real.first", { t: hhmm(reali[0]), diff: diff === 0 ? t("real.on") : t(diff > 0 ? "real.after" : "real.before", { n: Math.abs(diff) }) })
+        + (reali.length > 1 ? t("real.then", { list: reali.slice(1).map(hhmm).join(", ") }) : "")
+      : t("real.none");
     timeline(cfg, piano, reali);
     freshness(d.ricevuto);
     week(d);
@@ -284,7 +280,7 @@ async function load() {
     // nessun dato nuovo e tooltip aperto: aggiorna solo i testi, il grafico che stai leggendo resta fermo
     if (last && d.ricevuto === last.ricevuto && !tip.hidden) { freshness(d.ricevuto); return; }
     render(last = d);
-  } catch { $("fresh").innerHTML = `<span class="bad">Server non raggiungibile: avvia avvia.bat.</span>`; }
+  } catch { $("fresh").innerHTML = `<span class="bad">${t("err.server")}</span>`; }
 }
 addEventListener("resize", () => { if (last) { timeline(last.config, last.piano, last.finestre_oggi || []); charts(last); } });
 load();

@@ -7,7 +7,7 @@
 web
 
 ## Users
-Un solo utente: chi lo ha scritto, sviluppatore che usa Claude Code ogni giorno in orario d'ufficio (lun–ven, due fasce). Tiene la dashboard aperta in una scheda tutto il giorno e la guarda di sfuggita mentre lavora: deve leggersi in due secondi.
+Sviluppatori che usano Claude Code ogni giorno in orario d'ufficio (lun–ven, due fasce). Tengono la dashboard aperta in una scheda tutto il giorno e la guardano di sfuggita mentre lavorano: deve leggersi in due secondi.
 
 ## Product Purpose
 Avanzo è un monitor locale dei limiti d'uso di Claude Code (finestra di sessione 5h e limite settimanale). Dice quanto avanza, se il consumo è in linea con il budget sulle ore di lavoro rimaste, quando una finestra finirà a questo ritmo, a che ora conviene aprire la prima sessione (ping) per allineare le finestre da 5h all'orario di lavoro, e quanti token sono stati usati. Successo: non restare mai senza limite durante l'orario di lavoro.

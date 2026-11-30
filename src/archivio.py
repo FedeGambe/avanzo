@@ -9,6 +9,8 @@ Self-check: python src/archivio.py
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import sqlite3
 import threading
 from contextlib import closing
@@ -16,7 +18,12 @@ from datetime import datetime
 from pathlib import Path
 
 PROJECTS = Path.home() / ".claude" / "projects"
-DB = Path(__file__).resolve().parent.parent / "data" / "archivio.db"
+# I dati stanno fuori dal repo: la cache del plugin viene sostituita a ogni aggiornamento.
+DATA = Path(os.environ.get("AVANZO_DATA") or Path.home() / ".avanzo")
+_vecchia = Path(__file__).resolve().parent.parent / "data"  # posizione fino alla 0.1
+if not DATA.exists() and _vecchia.is_dir() and "AVANZO_DATA" not in os.environ:
+    shutil.copytree(_vecchia, DATA)  # ponytail: copia una volta sola, la vecchia cartella resta come backup
+DB = DATA / "archivio.db"
 _lock = threading.Lock()
 
 SCHEMA = """

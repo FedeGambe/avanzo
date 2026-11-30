@@ -1,14 +1,14 @@
 // Pagina Analisi: quattro viste (token, sessioni, tool e attività, ottimizza) su un periodo comune.
 // La vista sta nell'indirizzo (#token); il periodo è il filtro date globale (grafici.js), uguale alla dashboard.
-const VISTE = { token: "Token", sessioni: "Sessioni", tool: "Tool e attività", ottimizza: "Ottimizza" };
+const VISTE = { token: t("vw.token"), sessioni: t("vw.sessioni"), tool: t("vw.tool"), ottimizza: t("vw.ottimizza") };
 let vista = "token", dati = null, modo = "token", prog = localStorage.progetto || "", tempo = null;
 // "Per giorno" ha quattro modi; punti e token per punto vengono da /api (limiti settimanali) e non esistono per singolo progetto.
-const MODI = [["token", "Token"], ["costo", "Costo"], ["punti", "Punti settimanali"], ["ratio", "Token per punto"]];
+const MODI = [["token", "Token"], ["costo", t("md.cost")], ["punti", t("md.points")], ["ratio", t("md.ratio")]];
 
-const usd = v => v == null ? "–" : "$" + (+v).toLocaleString("it", { maximumFractionDigits: v < 10 ? 2 : 0 });
-const quando = ts => new Date(ts * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const usd = v => v == null ? "–" : "$" + (+v).toLocaleString(LANG, { maximumFractionDigits: v < 10 ? 2 : 0 });
+const quando = ts => new Date(ts * 1000).toLocaleString(LANG, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const durata = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`;
-const COSTI = "Costi stimati a prezzi API pubblici: con un abbonamento non sono ciò che paghi, servono a confrontare.";
+const COSTI = t("costs.note");
 
 function leggiIndirizzo() {
   const v = location.hash.slice(1).split("/")[0];
@@ -24,7 +24,7 @@ function comandi() {
 // Selettore progetto nell'header: l'elenco arriva dal server insieme ai dati (sempre tutti i progetti).
 function montaProgetto(elenco) {
   if (prog && !elenco.includes(prog)) prog = "";
-  $("progetto").innerHTML = `<select aria-label="Progetto" data-k="progetto"><option value="">Tutti i progetti</option>${elenco.map(p => `<option value="${esc(p)}"${p === prog ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>`;
+  $("progetto").innerHTML = `<select aria-label="${t("proj.aria")}" data-k="progetto"><option value="">${t("proj.all")}</option>${elenco.map(p => `<option value="${esc(p)}"${p === prog ? " selected" : ""}>${esc(p)}</option>`).join("")}</select>`;
   $("progetto").firstChild.onchange = e => { localStorage.progetto = prog = e.target.value; load(); };
 }
 
@@ -33,7 +33,7 @@ async function load() {
   if (prog) q.set("progetto", prog);
   const f = filtro();
   if (f.da) { q.set("da", f.da); q.set("a", f.a); }
-  if (!dati) $("vista").innerHTML = `<section class="wide">${caricamento("Carico i dati…")}</section>`;
+  if (!dati) $("vista").innerHTML = `<section class="wide">${caricamento(t("load.data"))}</section>`;
   const mio = ++load.n; // se cambi vista mentre carica, vale l'ultima richiesta
   try {
     const r = await fetch("/api/analisi?" + q);
@@ -45,7 +45,7 @@ async function load() {
     if (mio !== load.n) return;
     keepFocus(() => { montaProgetto(d.elenco_progetti || []); RENDER[vista](d); });
   } catch (e) {
-    if (mio === load.n) $("vista").innerHTML = `<section class="wide"><p class="status bad">Non riesco a leggere i dati (${esc(e.message)}). Avvia avvia.bat.</p></section>`;
+    if (mio === load.n) $("vista").innerHTML = `<section class="wide"><p class="status bad">${t("err.read", { m: esc(e.message) })}</p></section>`;
   }
 }
 load.n = 0;
@@ -65,7 +65,7 @@ function classifica(id, titolo, righe, ac) {
   const v = r => r.costo || r.totale || 0, max = Math.max(...righe.map(v), 1e-9);
   return pan(id, titolo, `<ol class="rank">${righe.slice(0, 8).map(r => { const w = Math.max(1, v(r) / max * 100);
     return `<li><span class="n" title="${esc(r.k)}">${esc(r.k)}</span><span class="bw" aria-hidden="true"><i style="width:${w}%;background-size:${(1e4 / w).toFixed(0)}% 100%"></i></span>`
-      + `<span class="val">${r.senza_prezzo && !r.costo ? "senza prezzo" : usd(r.costo)}<small>${tk(r.totale)}</small></span></li>`; }).join("")}</ol>`, ac, `<span class="meta">costo · token</span>`);
+      + `<span class="val">${r.senza_prezzo && !r.costo ? t("noprice") : usd(r.costo)}<small>${tk(r.totale)}</small></span></li>`; }).join("")}</ol>`, ac, `<span class="meta">${t("rank.meta")}</span>`);
 }
 
 // Tabella ordinabile: cols = [{k, lab, f(riga) → html, l: allinea a sinistra, link: apre il dettaglio, def: ordine iniziale}].
@@ -96,123 +96,124 @@ function vToken(d) {
   const r = d.riepilogo, p = d.precedente;
   // il confronto vale solo se il periodo prima ha dati per almeno metà dei suoi giorni (le trascrizioni vecchie vengono cancellate)
   const ok = p && p.giorni >= giorniDi(filtro()) / 2;
-  const delta = (a, b) => ok && b ? ` · ${a >= b ? "+" : "−"}${Math.round(Math.abs(a - b) / b * 100)}% sul periodo prima` : "";
+  const delta = (a, b) => ok && b ? ` · ${a >= b ? "+" : "−"}${Math.round(Math.abs(a - b) / b * 100)}% ${t("kpi.vsprev")}` : "";
   const kpis = [
-    kpi("costo", "Costo stimato", usd(r.costo), "", `a prezzi API${delta(r.costo, p?.costo)}`),
+    kpi("costo", t("kpi.cost"), usd(r.costo), "", `${t("kpi.apiprice")}${delta(r.costo, p?.costo)}`),
     kpi("token", "Token", tk(r.totale), "", `${tk(r.output)} output${delta(r.totale, p?.totale)}`),
-    kpi("chiamate", "Chiamate", nf(r.chiamate), "", `${nf(r.sessioni)} sessioni`),
-    kpi("riletture", "Riletture", `${f1(r.riletture)}×`, "", `contesto medio ${tk(r.contesto_medio)}`, "", "",
-      "Ogni token scritto in cache viene riletto in media così tante volte: più è alto, più conviene la cache."),
+    kpi("chiamate", t("kpi.calls"), nf(r.chiamate), "", t("kpi.sessions", { n: r.sessioni, v: nf(r.sessioni) })),
+    kpi("riletture", t("kpi.rereads"), `${f1(r.riletture)}×`, "", t("kpi.ctx", { v: tk(r.contesto_medio) }), "", "",
+      t("kpi.rereads.tip")),
   ].join("");
-  const senza = r.senza_prezzo ? ` ${nf(r.senza_prezzo)} chiamate sono di modelli senza prezzo e non sono nel costo.` : "";
+  const senza = r.senza_prezzo ? " " + t("noprice.note", { n: r.senza_prezzo, v: nf(r.senza_prezzo) }) : "";
   // dati dei limiti settimanali nel periodo scelto (solo senza filtro progetto)
   const f = filtro(), inF = x => dentro(f, x.data);
-  const t = tempo && !prog ? { ...tempo, giornaliero: (tempo.giornaliero || []).filter(inF), token: { ...tempo.token, giornaliero: (tempo.token?.giornaliero || []).filter(inF) } } : null;
-  const tpp = t ? tokPerPoint(t) : null, n = { punti: t?.giornaliero.length ?? 0, ratio: tpp?.rows.length ?? 0 };
-  const motivo = k => k !== "punti" && k !== "ratio" ? "" : !t ? "Non disponibile con un progetto selezionato" : n[k] < 3 ? `Servono almeno 3 giorni di misure: per ora ${n[k] === 1 ? "ce n'è 1" : `ce ne sono ${n[k]}`}` : "";
+  const tm = tempo && !prog ? { ...tempo, giornaliero: (tempo.giornaliero || []).filter(inF), token: { ...tempo.token, giornaliero: (tempo.token?.giornaliero || []).filter(inF) } } : null;
+  const tpp = tm ? tokPerPoint(tm) : null, n = { punti: tm?.giornaliero.length ?? 0, ratio: tpp?.rows.length ?? 0 };
+  const motivo = k => k !== "punti" && k !== "ratio" ? "" : !tm ? t("md.na") : n[k] < 3 ? t("md.need3", { n: n[k] }) : "";
   if (motivo(modo)) modo = "token";
   const giorni = giorniPieni(d.giorni), costo = modo === "costo";
-  const modi = `<div class="vtabs" role="group" aria-label="Cosa mostrare">${MODI.map(([k, nome]) => `<button type="button" data-m="${k}" data-k="m:${k}" aria-pressed="${k === modo}"${motivo(k) ? ` disabled title="${motivo(k)}"` : ""}>${nome}</button>`).join("")}</div>`;
-  const basis = tpp?.rows.length === 1 ? "stima su 1 giorno" : tpp?.basis; // stima su pochi giorni: nessun grassetto, e lo dice
-  const consiglio = tpp?.avg == null ? "" : nota(`1 punto del limite settimanale vale circa ${tpp.rows.length >= 3 ? `<b>${tk(tpp.avg)} token</b>` : `${tk(tpp.avg)} token`} (${basis}). Quasi tutto è cache letta, che pesa poco sul limite: il rapporto cambia molto con il tipo di lavoro.`);
+  const modi = `<div class="vtabs" role="group" aria-label="${t("md.aria")}">${MODI.map(([k, nome]) => `<button type="button" data-m="${k}" data-k="m:${k}" aria-pressed="${k === modo}"${motivo(k) ? ` disabled title="${motivo(k)}"` : ""}>${nome}</button>`).join("")}</div>`;
+  const basis = tpp?.rows.length === 1 ? t("tpp.one") : tpp?.basis; // stima su pochi giorni: nessun grassetto, e lo dice
+  const consiglio = tpp?.avg == null ? "" : nota(t("tpp.note", { v: tpp.rows.length >= 3 ? `<b>${tk(tpp.avg)} token</b>` : `${tk(tpp.avg)} token`, basis }));
   $("vista").innerHTML = `<div class="pans">`
-    + pan("riep", "Riepilogo", `<dl class="kpis">${kpis}</dl><p class="status">${COSTI + senza}</p>`, "arancio", "", "full")
-    + pan("giorni", "Per giorno", `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>${consiglio}`, "blu", modi, "span2")
-    + `<div class="stack">${classifica("mod", "Modello", d.modelli, "magenta")}${classifica("prog", "Progetto", d.progetti, "verde")}</div>`
-    + `<div class="rkrow">${classifica("ramo", "Ramo git", d.branch, "ciano")}${classifica("skill", "Skill", d.skill, "viola")}${classifica("mcp", "Server MCP", d.mcp, "arancio")}</div></div>`;
+    + pan("riep", t("p.summary"), `<dl class="kpis">${kpis}</dl><p class="status">${COSTI + senza}</p>`, "arancio", "", "full")
+    + pan("giorni", t("p.perday"), `<p class="status" id="g-msg"></p><div class="chart" id="ch-giorni"></div>${consiglio}`, "blu", modi, "span2")
+    + `<div class="stack">${classifica("mod", t("p.model"), d.modelli, "magenta")}${classifica("prog", t("p.project"), d.progetti, "verde")}</div>`
+    + `<div class="rkrow">${classifica("ramo", t("p.branch"), d.branch, "ciano")}${classifica("skill", "Skill", d.skill, "viola")}${classifica("mcp", t("p.mcp"), d.mcp, "arancio")}</div></div>`;
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { modo = b.dataset.m; keepFocus(() => vToken(d)); });
   const el = $("ch-giorni");
   if (modo === "ratio" || modo === "punti") {
-    $("g-msg").textContent = modo === "ratio" ? "Token usati per ogni punto del limite settimanale, giorno per giorno." : "Punti del limite settimanale consumati ogni giorno.";
-    return modo === "ratio" ? bars(el, tpp.rows, tk, "token per punto", "Token per punto del limite settimanale")
-      : bars(el, t.giornaliero.map(r => ({ data: r.data, v: r.punti })), f1, "punti", "Punti settimanali per giorno");
+    $("g-msg").textContent = t(modo === "ratio" ? "g.ratio" : "g.points");
+    return modo === "ratio" ? bars(el, tpp.rows, tk, t("u.tpp"), t("lab.tpp"))
+      : bars(el, tm.giornaliero.map(r => ({ data: r.data, v: r.punti })), f1, t("u.points"), t("lab.points"));
   }
   const pieni = giorni.filter(x => !x.vuoto);
-  $("g-msg").textContent = pieni.length ? `${costo ? "Costo stimato" : "Token"} per giorno: ${pieni.length} ${pieni.length === 1 ? "giorno" : "giorni"} con trascrizioni.` : "";
-  const nodata = "<br><span class='q'>nessuna trascrizione</span>";
+  $("g-msg").textContent = pieni.length ? t(costo ? "g.cost" : "g.tokens", { n: pieni.length }) : "";
+  const nodata = `<br><span class='q'>${t("g.notr")}</span>`;
   const rows = giorni.map(g => ({
     data: g.k, v: costo ? g.costo : g.totale,
     ...(costo ? {} : { parts: TOK_PARTS.map(([c, , k]) => ({ c, v: g[k] || 0 })) }),
-    tip: g.vuoto ? nodata : `<br>${costo ? `${tk(g.totale)} token` : `costo ${usd(g.costo)}`}<br><span class='q'>Clic per il dettaglio</span>`,
-    detail: g.vuoto ? "<p>Nessuna trascrizione: o non hai lavorato, o Claude Code l'ha già cancellata prima che Avanzo la archiviasse.</p>"
-      : tokDetail(g, 0) + `<p class="q">Costo stimato ${usd(g.costo)}.</p>`,
+    tip: g.vuoto ? nodata : `<br>${costo ? `${tk(g.totale)} token` : t("g.costis", { v: usd(g.costo) })}<br><span class='q'>${t("g.click")}</span>`,
+    detail: g.vuoto ? `<p>${t("g.empty")}</p>`
+      : tokDetail(g, 0) + `<p class="q">${t("g.estcost", { v: usd(g.costo) })}</p>`,
   }));
-  rows.length ? bars(el, rows, costo ? usd : tk, costo ? "$" : "token", costo ? "Costo stimato per giorno" : "Token per giorno")
-    : el.textContent = "Nessuna trascrizione nel periodo.";
+  rows.length ? bars(el, rows, costo ? usd : tk, costo ? "$" : "token", t(costo ? "lab.cost" : "lab.tokens"))
+    : el.textContent = t("g.none");
 }
 
 // ---------- Sessioni ----------
 const COL_SES = [
-  { k: "inizio", lab: "Inizio", l: true, link: true, f: r => quando(r.inizio) },
-  { k: "progetto", lab: "Progetto", l: true, f: r => esc(r.progetto) },
-  { k: "branch", lab: "Ramo", l: true, f: r => esc(r.branch || "–") },
-  { k: "durata_min", lab: "Durata", f: r => durata(r.durata_min) },
-  { k: "chiamate", lab: "Chiamate", f: r => nf(r.chiamate) },
+  { k: "inizio", lab: t("c.start"), l: true, link: true, f: r => quando(r.inizio) },
+  { k: "progetto", lab: t("p.project"), l: true, f: r => esc(r.progetto) },
+  { k: "branch", lab: t("c.branch"), l: true, f: r => esc(r.branch || "–") },
+  { k: "durata_min", lab: t("c.duration"), f: r => durata(r.durata_min) },
+  { k: "chiamate", lab: t("kpi.calls"), f: r => nf(r.chiamate) },
   { k: "quota_subagent", lab: "Subagent", f: r => `${Math.round(r.quota_subagent * 100)}%` },
-  { k: "contesto_max", lab: "Contesto max", f: r => tk(r.contesto_max) },
-  { k: "costo", lab: "Costo", def: true, f: r => r.senza_prezzo && !r.costo ? "–" : usd(r.costo) },
+  { k: "contesto_max", lab: t("c.ctxmax"), f: r => tk(r.contesto_max) },
+  { k: "costo", lab: t("c.cost"), def: true, f: r => r.senza_prezzo && !r.costo ? "–" : usd(r.costo) },
 ];
 
 function vSessioni(d) {
-  $("vista").innerHTML = `<div class="pans">` + pan("ses", "Sessioni", `<p class="status">${nf(d.sessioni.length)} sessioni, le più costose in alto. Clic sull'inizio per vedere come cresce il contesto.</p><div id="t-ses"></div>` + nota(COSTI), "blu", "", "full") + `</div>`;
+  $("vista").innerHTML = `<div class="pans">` + pan("ses", t("vw.sessioni"), `<p class="status">${t("ses.intro", { n: d.sessioni.length, v: nf(d.sessioni.length) })}</p><div id="t-ses"></div>` + nota(COSTI), "blu", "", "full") + `</div>`;
   tabella($("t-ses"), "ses", COL_SES, d.sessioni, apriSessione);
 }
 
 async function apriSessione(s) {
   const dlg = $("dlg");
   $("dlg-title").textContent = `${s.progetto} · ${quando(s.inizio)}`;
-  $("dlg-body").innerHTML = caricamento("Carico la sessione…");
+  $("dlg-body").innerHTML = caricamento(t("load.ses"));
   dlg.classList.add("larga");
   dlg.append(tip); // il tooltip deve stare nel popup, altrimenti resta sotto
   dlg.showModal();
   const d = await (await fetch("/api/analisi?" + new URLSearchParams({ vista: "sessioni", sessione: s.k }))).json();
   const c = d.curva.map(([t, ctx]) => [t * 1000, ctx]);
-  $("dlg-body").innerHTML = `<p class="q">${nf(d.turni)} ${d.turni === 1 ? "turno" : "turni"}, ${nf(s.chiamate)} chiamate, ${durata(s.durata_min)}.`
-    + ` La linea tratteggiata è la soglia oltre cui conviene /compact o /clear.</p><div class="chart" id="ch-ses"></div>`
+  $("dlg-body").innerHTML = `<p class="q">${t("ses.sum", { n: d.turni, v: nf(d.turni), c: nf(s.chiamate), d: durata(s.durata_min) })}`
+    + ` ${t("ses.thresh")}</p><div class="chart" id="ch-ses"></div>`
     + (d.tool.length ? `<div id="t-ses-tool"></div>` : "");
   if (c.length > 1) {
-    const x0 = c[0][0], x1 = Math.max(c.at(-1)[0], x0 + 6e4), fmt = t => new Date(t).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    lines($("ch-ses"), { x0, x1, fmt, yfmt: tk, unit: "token di contesto", label: `Contesto della sessione, massimo ${tk(s.contesto_max)} token`,
-      ticks: [0, .25, .5, .75].map(f => { const t = x0 + (x1 - x0) * f; return [t, fmt(t)]; }),
+    const x0 = c[0][0], x1 = Math.max(c.at(-1)[0], x0 + 6e4), fmt = x => new Date(x).toLocaleString(LANG, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    lines($("ch-ses"), { x0, x1, fmt, yfmt: tk, unit: t("ses.unit"), label: t("ses.label", { v: tk(s.contesto_max) }),
+      ticks: [0, .25, .5, .75].map(f => { const x = x0 + (x1 - x0) * f; return [x, fmt(x)]; }),
       ref: { v: 150000, label: "150k" },
-      series: [{ cls: "reale", name: "contesto", pts: c, fmt: v => `${nf(Math.round(v))} token` }] });
-  } else $("ch-ses").textContent = "Una sola chiamata: niente curva.";
+      series: [{ cls: "reale", name: t("ses.ctx"), pts: c, fmt: v => `${nf(Math.round(v))} token` }] });
+  } else $("ch-ses").textContent = t("ses.one");
   if (d.tool.length) tabella($("t-ses-tool"), "sest", [
-    { k: "k", lab: "Tool", l: true, f: r => esc(r.k) }, { k: "chiamate", lab: "Chiamate", f: r => nf(r.chiamate) },
-    { k: "token", lab: "Token", def: true, f: r => tk(r.token) }, { k: "errori", lab: "Errori", f: r => nf(r.errori) }], d.tool);
+    { k: "k", lab: "Tool", l: true, f: r => esc(r.k) }, { k: "chiamate", lab: t("kpi.calls"), f: r => nf(r.chiamate) },
+    { k: "token", lab: "Token", def: true, f: r => tk(r.token) }, { k: "errori", lab: t("c.errors"), f: r => nf(r.errori) }], d.tool);
 }
 $("dlg").addEventListener("close", () => { $("dlg").classList.remove("larga"); document.body.append(tip); tip.hidden = true; });
 
 // ---------- Tool e attività ----------
 const COL_TOOL = [
   { k: "k", lab: "Tool", l: true, f: r => esc(r.k) },
-  { k: "chiamate", lab: "Chiamate", f: r => nf(r.chiamate) },
-  { k: "token", lab: "Token nel contesto", def: true, f: r => tk(r.token) },
-  { k: "medi", lab: "Medi", f: r => tk(r.medi) },
-  { k: "errori", lab: "Falliti", f: r => r.chiamate ? `${Math.round(r.errori / r.chiamate * 100)}%` : "–" },
-  { k: "grossi", lab: "Oltre 10k", f: r => nf(r.grossi) },
+  { k: "chiamate", lab: t("kpi.calls"), f: r => nf(r.chiamate) },
+  { k: "token", lab: t("c.tokctx"), def: true, f: r => tk(r.token) },
+  { k: "medi", lab: t("c.avg"), f: r => tk(r.medi) },
+  { k: "errori", lab: t("c.failed"), f: r => r.chiamate ? `${Math.round(r.errori / r.chiamate * 100)}%` : "–" },
+  { k: "grossi", lab: t("c.over10k"), f: r => nf(r.grossi) },
 ];
 
 function vTool(d) {
   const a = d.attivita, one = a.one_shot;
-  const cat = a.categorie.filter(c => c.turni).map(c => ({ ...c, k: `${c.k} · ${nf(c.turni)} turni` }));
-  const verdetto = `<p class="status verdict">${one == null ? "Nessuna modifica ai file nel periodo." : `<b>${Math.round(one * 100)}% delle modifiche riesce al primo colpo.</b> Su ${nf(a.turni_modifica)} turni con modifiche, il resto ha avuto un tool fallito prima della modifica.`}</p>`;
+  const cat = a.categorie.filter(c => c.turni).map(c => ({ ...c, k: `${t("act." + c.k)} · ${t("turns", { n: c.turni, v: nf(c.turni) })}` }));
+  const verdetto = `<p class="status verdict">${one == null ? t("act.nochange") : t("act.oneshot", { p: Math.round(one * 100), n: a.turni_modifica, v: nf(a.turni_modifica) })}</p>`;
   $("vista").innerHTML = `<div class="pans">`
-    + pan("att", "Attività", verdetto + nota("Classificazione approssimata: ogni turno (un tuo messaggio e tutto ciò che ne segue) è assegnato in base ai tool usati. Debug = un tool è fallito prima di una modifica. " + COSTI), "verde", "", "span2")
-    + classifica("cat", "Costo per tipo di attività", cat, "arancio")
-    + pan("tool", "Tool che riempiono il contesto",
-      `<p class="status">Token stimati (caratteri diviso 4) che ogni tool riporta nel contesto. I risultati grossi vengono riletti a ogni chiamata successiva.</p><div id="t-tool"></div>`, "ciano", "", "full") + `</div>`;
+    + pan("att", t("p.activity"), verdetto + nota(t("act.note") + " " + COSTI), "verde", "", "span2")
+    + classifica("cat", t("p.costbytype"), cat, "arancio")
+    + pan("tool", t("p.toolctx"),
+      `<p class="status">${t("tool.intro")}</p><div id="t-tool"></div>`, "ciano", "", "full") + `</div>`;
   tabella($("t-tool"), "tool", COL_TOOL, d.tool.slice(0, 40));
 }
 
 // ---------- Ottimizza ----------
 function vOttimizza(d) {
-  const voce = o => `<article class="ott"><h3>${esc(o.titolo)}</h3><p>${esc(o.testo)}</p><p><b>Cosa fare:</b> ${esc(o.azione)}</p>`
-    + `<p class="gain">${[o.token != null ? `circa ${tk(o.token)} token` : "", o.costo != null ? usd(o.costo) : ""].filter(Boolean).join(" · ")}</p>`
-    + (o.voci.length ? `<ul class="voci">${o.voci.map(v => `<li>${esc(v.k)}${v.v != null ? ` <small>${tk(v.v)} token</small>` : ""}</li>`).join("")}</ul>` : "") + `</article>`;
-  $("vista").innerHTML = `<div class="pans">` + pan("ott", "Cosa consuma senza valore",
-    d.voci.length ? d.voci.map(voce).join("") + nota("Stime: i token sono caratteri diviso 4; i risparmi sono ordini di grandezza, non promesse. " + COSTI)
-      : `<p class="status">Nessun suggerimento nel periodo: niente file riletti, risultati enormi o contesti fuori misura.</p>`, "verde", "", "full") + `</div>`;
+  const voce = o => { const p = { ...o.p, v: nf(o.p.n ?? 0) };
+    return `<article class="ott"><h3>${esc(t("opt." + o.id + ".t"))}</h3><p>${esc(t("opt." + o.id + ".x", p))}</p><p><b>${t("opt.todo")}</b> ${esc(t("opt." + o.id + ".a"))}</p>`
+    + `<p class="gain">${[o.token != null ? t("opt.about", { v: tk(o.token) }) : "", o.costo != null ? usd(o.costo) : ""].filter(Boolean).join(" · ")}</p>`
+    + (o.voci.length ? `<ul class="voci">${o.voci.map(v => `<li>${esc(v.n != null ? t("opt." + o.id + ".i", { k: v.k, n: v.n }) : v.k)}${v.v != null ? ` <small>${tk(v.v)} token</small>` : ""}</li>`).join("")}</ul>` : "") + `</article>`; };
+  $("vista").innerHTML = `<div class="pans">` + pan("ott", t("p.waste"),
+    d.voci.length ? d.voci.map(voce).join("") + nota(t("opt.note") + " " + COSTI)
+      : `<p class="status">${t("opt.none")}</p>`, "verde", "", "full") + `</div>`;
 }
 
 const RENDER = { token: vToken, sessioni: vSessioni, tool: vTool, ottimizza: vOttimizza };

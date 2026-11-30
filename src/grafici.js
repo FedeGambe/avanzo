@@ -1,13 +1,13 @@
 // Parti condivise tra Dashboard e Analisi: formattatori, tooltip, grafici a linee e a barre, popup dettaglio.
 const $ = id => document.getElementById(id);
 const min = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
-const hhmm = iso => new Date(iso).toLocaleTimeString("it", { hour: "2-digit", minute: "2-digit" });
-const when = iso => new Date(iso).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const hhmm = iso => new Date(iso).toLocaleTimeString(LANG, { hour: "2-digit", minute: "2-digit" });
+const when = iso => new Date(iso).toLocaleString(LANG, { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const T = iso => new Date(iso).getTime();
-const day = t => new Date(t).toLocaleDateString("it", { weekday: "short", day: "numeric" });
-const tk = n => new Intl.NumberFormat("it", { notation: "compact", maximumFractionDigits: 1 }).format(n);
-const pc = v => `${(+v).toLocaleString("it", { maximumFractionDigits: 1 })}%`;
-const f1 = v => (+v).toLocaleString("it", { maximumFractionDigits: 1 });
+const day = t => new Date(t).toLocaleDateString(LANG, { weekday: "short", day: "numeric" });
+const tk = n => new Intl.NumberFormat(LANG, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+const pc = v => `${(+v).toLocaleString(LANG, { maximumFractionDigits: 1 })}%`;
+const f1 = v => (+v).toLocaleString(LANG, { maximumFractionDigits: 1 });
 // Testo semplice dal tooltip HTML, per aria-label e per la zona letta dallo screen reader.
 const plain = html => html.replace(/<br>/g, ". ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").replace(/\s+\./g, ".").trim();
 const nice = x => { const p = 10 ** Math.floor(Math.log10(x)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= x); };
@@ -132,7 +132,7 @@ function smoothPath(P) {
 // marks = [{t, v, label}]: punto evidenziato (quando finisce il limite). strip: ore di lavoro come striscia sull'asse.
 const lines = (el, o) => fitted(el, () => drawLines(el, o));
 function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt = null, ref = null, gaps = [], marks = [], strip = false, label = "", unit = "", compact = false, perDay = false }) {
-  const H = el._h;
+  const H = el._h, S = { hit: t("chart.hit"), over: t("leg.over"), gap: t("leg.gap"), work: t("work.hours"), inw: t("work.in"), now: t("tl.now") };
   const W = width(el), vals = series.flatMap(s => s.pts.map(p => p[1]));
   const step = yfmt && nice(Math.max(...vals, ref?.v || 0, 1e-9) * 1.15 / 4); // 15% di margine sopra il picco
   const ymax = yfmt ? step * 4 : 105; // ponytail: oltre il 100% il limite è finito, basta vedere che lo supera
@@ -173,7 +173,7 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
   const TX = t => t.x ?? X(t);
   g += ticks.filter(([t]) => { const x = TX(t); if (x < L - 1 || x > W - R + 1 || x - lastX < 52) return false; lastX = x; return true; })
     .map(([t, lab]) => `<text x="${TX(t)}" y="${H - 7}" text-anchor="middle">${lab}</text>`).join("");
-  if (now > x0 && now < x1) g += `<line class="now" x1="${X(now)}" x2="${X(now)}" y1="${TOP - 6}" y2="${H - B}"/><text x="${X(now)}" y="${TOP - 4}" text-anchor="middle" class="vlab">adesso</text>`;
+  if (now > x0 && now < x1) g += `<line class="now" x1="${X(now)}" x2="${X(now)}" y1="${TOP - 6}" y2="${H - B}"/><text x="${X(now)}" y="${TOP - 4}" text-anchor="middle" class="vlab">${S.now}</text>`;
   for (const s of series) {
     for (const seg of s.gappy ? segments(s.pts, gaps) : [s.pts]) {
       if (seg.length > 1) g += s.smooth
@@ -201,13 +201,13 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
       + `<text class="mark-lab ${c}" x="${x + (left ? -6 : 6)}" y="${TOP + 12}" text-anchor="${left ? "end" : "start"}">${m.label}</text>`;
   }).join("");
   g += `<g class="hov" visibility="hidden"><line y1="${TOP}" y2="${H - B}"/>${series.map(s => `<circle class="${s.cls}" r="5"/>`).join("")}</g>`;
-  g += `<rect class="hit" tabindex="0" data-k="${el.id}:hit" role="img" aria-label="Valori del grafico: usa le frecce sinistra e destra" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/>`;
+  g += `<rect class="hit" tabindex="0" data-k="${el.id}:hit" role="img" aria-label="${S.hit}" x="${L}" y="${TOP}" width="${W - L - R}" height="${H - TOP - B}"/>`;
   const legend = [
     ...series.map(s => `<button type="button" class="lg" data-cls="${s.cls}" data-k="${el.id}:${s.cls}" aria-pressed="${!el.classList.contains("off-" + s.cls)}"><i class="sw ${s.cls}"></i>${s.name}</button>`),
     ref ? `<span><i class="sw budget"></i>${ref.label}</span>` : "",
-    series.some(s => s.overRef) ? `<span><i class="sw over"></i>sopra il budget</span>` : "",
-    gaps.some(([a, b]) => b > x0 && a < x1) ? `<span><i class="sw gap"></i>nessun dato</span>` : "",
-    bands.length ? `<span><i class="sw work"></i>ore di lavoro</span>` : "",
+    series.some(s => s.overRef) ? `<span><i class="sw over"></i>${S.over}</span>` : "",
+    gaps.some(([a, b]) => b > x0 && a < x1) ? `<span><i class="sw gap"></i>${S.gap}</span>` : "",
+    bands.length ? `<span><i class="sw work"></i>${S.work}</span>` : "",
   ].join("");
   el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}</svg><div class="leg">${legend}</div>`;
   el.querySelectorAll(".lg").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", !el.classList.toggle("off-" + b.dataset.cls)));
@@ -233,12 +233,12 @@ function drawLines(el, { x0, x1, series, ticks, days = [], bands = [], fmt, yfmt
   function showAt(t, e) {
     const px = X(t);
     const inWork = bands.some(([s, e2]) => t >= s && t < e2), gap = inGap(gaps, t);
-    const rows = [`<b>${fmt(t)}</b> <span class="q">${inWork ? "· in orario di lavoro" : ""}</span>`];
+    const rows = [`<b>${fmt(t)}</b> <span class="q">${inWork ? "· " + S.inw : ""}</span>`];
     series.forEach((s, i) => {
       // i dati reali esistono solo nel passato e fuori dai buchi
       const p = el.classList.contains("off-" + s.cls) || (s.gappy && (t > now || gap)) ? null : at(s.pts, t, snap);
       dots[i].setAttribute("visibility", p ? "visible" : "hidden");
-      if (s.gappy && gap) rows.push(`<i class="sw gap"></i>${s.name}: <b>nessun dato</b>`);
+      if (s.gappy && gap) rows.push(`<i class="sw gap"></i>${s.name}: <b>${S.gap}</b>`);
       if (!p) return;
       dots[i].setAttribute("cx", X(p[0])); dots[i].setAttribute("cy", Y(p[1]));
       rows.push(`<i class="sw ${s.cls}"></i>${s.name}: <b>${(s.fmt || pc)(p[1])}</b>`);
@@ -266,9 +266,9 @@ function drawBars(el, rows, fmt, unit, label) {
     .map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("");
   g += rows.map((r, i) => {
     const w = Math.min(36, bw * .62), x = L + i * bw + (bw - w) / 2;
-    const d = r.v - avg, cmp = n > 1 ? `<br><span class='q'>${d >= 0 ? "+" : "−"}${fmt(Math.abs(d))} rispetto alla media (${fmt(avg)})</span>` : "";
+    const d = r.v - avg, cmp = n > 1 ? `<br><span class='q'>${t("bars.vsavg", { d: (d >= 0 ? "+" : "−") + fmt(Math.abs(d)), avg: fmt(avg) })}</span>` : "";
     const lab = (n - 1 - i) % every === 0;
-    const tipHtml = `<b>${new Date(T(r.data)).toLocaleDateString("it", { weekday: "long", day: "numeric", month: "long" })}</b><br>${fmt(r.v)} ${unit}${r.tip || ""}${cmp}`;
+    const tipHtml = `<b>${new Date(T(r.data)).toLocaleDateString(LANG, { weekday: "long", day: "numeric", month: "long" })}</b><br>${fmt(r.v)} ${unit}${r.tip || ""}${cmp}`;
     // barra impilata se ci sono le parti (dal basso verso l'alto), altrimenti un solo blocco
     let acc = 0;
     const segs = (r.parts || [{ c: "", v: r.v }]).map(p => {
@@ -278,23 +278,23 @@ function drawBars(el, rows, fmt, unit, label) {
     return `<g class="b" tabindex="0" role="img" aria-label="${plain(tipHtml)}" data-k="${el.id}:${r.data}" data-tip="${tipHtml}">${segs || `<rect x="${x}" y="${Y(0) - 1}" width="${w}" height="1"/>`}</g>
       ${lab ? `<text x="${x + w / 2}" y="${H - 7}" text-anchor="middle">${day(T(r.data))}</text>` : ""}`;
   }).join("");
-  const summary = `${label}: ${n} ${n === 1 ? "giorno" : "giorni"}, ultimo ${fmt(rows.at(-1).v)} ${unit}, media ${fmt(avg)}`;
+  const summary = t("bars.summary", { label, n, last: `${fmt(rows.at(-1).v)} ${unit}`, avg: fmt(avg) });
   const legend = rows[0].parts ? `<div class="leg">${TOK_PARTS.map(([c, name]) => `<span><i class="sw sq ${c}"></i>${name}</span>`).join("")}</div>` : "";
   el.innerHTML = `<svg class="ch" viewBox="0 0 ${W} ${H}" role="group" aria-label="${summary}">${g}</svg>${legend}`;
 }
 // Popup dettaglio di una barra: clic o Invio/Spazio sulla barra, Esc o "Chiudi" per uscire.
-const nf = n => (+n).toLocaleString("it");
+const nf = n => (+n).toLocaleString(LANG);
 function tokDetail(r, punti) {
-  const pct = n => r.totale ? `${(n / r.totale * 100).toLocaleString("it", { maximumFractionDigits: n / r.totale < .01 ? 2 : 1 })}%` : "–";
+  const pct = n => r.totale ? `${(n / r.totale * 100).toLocaleString(LANG, { maximumFractionDigits: n / r.totale < .01 ? 2 : 1 })}%` : "–";
   const body = TOK_PARTS.slice().reverse().map(([c, name, k]) => `<tr><th scope="row"><i class="sw sq ${c}"></i>${name}</th><td>${nf(r[k] || 0)}</td><td>${pct(r[k] || 0)}</td></tr>`).join("");
-  const extra = punti > 0 ? `<p class="q">${f1(punti)} punti del limite settimanale, circa ${tk(r.totale / punti)} token per punto.</p>` : "";
-  return `<table><thead><tr><th>Tipo</th><th>Token</th><th>Quota</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">Totale</th><td>${nf(r.totale)}</td><td></td></tr></tfoot></table>${extra}`
-    + `<p class="q">La cache letta pesa poco sul limite: il totale sopravvaluta il consumo reale.</p>`;
+  const extra = punti > 0 ? `<p class="q">${t("det.pts", { p: f1(punti), v: tk(r.totale / punti) })}</p>` : "";
+  return `<table><thead><tr><th>${t("det.type")}</th><th>Token</th><th>${t("det.share")}</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">${t("det.total")}</th><td>${nf(r.totale)}</td><td></td></tr></tfoot></table>${extra}`
+    + `<p class="q">${t("det.cache")}</p>`;
 }
 function openDetail(g) {
   const el = g.closest(".chart"), r = el?._rows?.find(x => g.dataset.k === `${el.id}:${x.data}`);
   if (!r) return;
-  $("dlg-title").textContent = new Date(T(r.data)).toLocaleDateString("it", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  $("dlg-title").textContent = new Date(T(r.data)).toLocaleDateString(LANG, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   $("dlg-body").innerHTML = r.detail || `<p>${plain(r.tip || "")}</p>`;
   document.getElementById("tip").hidden = true;
   $("dlg").showModal();
@@ -302,7 +302,7 @@ function openDetail(g) {
 document.addEventListener("click", e => { const g = e.target.closest?.("g.b"); if (g) openDetail(g); else if (e.target === $("dlg")) $("dlg").close(); });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("g.b")) { e.preventDefault(); openDetail(e.target); } });
 // Tipi di token, dal basso verso l'alto della barra: la cache letta è quasi tutto, l'output è la cima.
-const TOK_PARTS = [["p-letta", "cache letta", "cache_letta"], ["p-scritta", "cache scritta", "cache_scritta"], ["p-input", "input", "input"], ["p-output", "output", "output"]];
+const TOK_PARTS = [["p-letta", t("tok.read"), "cache_letta"], ["p-scritta", t("tok.written"), "cache_scritta"], ["p-input", "input", "input"], ["p-output", "output", "output"]];
 // Testo dei dati (progetti, rami, file) dentro innerHTML: va sempre passato di qui.
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // KPI a colonna: etichetta, valore grande, riga sotto.
@@ -311,7 +311,7 @@ const kpi = (key, lab, v, unit, sub, extra = "", cls = "", tipHtml = "") =>
 
 // Filtro date globale, uguale su Dashboard e Analisi: la scelta sta in localStorage, quindi vale in entrambe le pagine.
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const PRESET = [["oggi", "Oggi"], ["7", "7 giorni"], ["30", "30 giorni"], ["90", "90 giorni"], ["tutto", "Tutto"], ["custom", "Personalizzato"]];
+const PRESET = [["oggi", t("per.today.b")], ["7", t("pre.d", { n: 7 })], ["30", t("pre.d", { n: 30 })], ["90", t("pre.d", { n: 90 })], ["tutto", t("pre.all")], ["custom", t("pre.custom")]];
 const DATA_OK = /^\d{4}-\d\d-\d\d$/;
 // {tipo, da, a} con date YYYY-MM-DD in ora locale (null/null = tutto lo storico).
 function filtro() {
@@ -325,15 +325,15 @@ function filtro() {
 const giorniDi = f => f.da ? Math.round((new Date(f.a + "T12:00") - new Date(f.da + "T12:00")) / 864e5) + 1 : 0;
 const dentro = (f, data) => (!f.da || data >= f.da) && (!f.a || data <= f.a);
 function filtroLabel(f) {
-  const d = s => new Date(s + "T12:00").toLocaleDateString("it", { day: "numeric", month: "short" });
-  return f.tipo === "tutto" ? "tutto lo storico" : f.tipo === "oggi" ? "oggi" : f.tipo === "custom" ? (f.da === f.a ? d(f.da) : `dal ${d(f.da)} al ${d(f.a)}`) : `ultimi ${f.tipo} giorni`;
+  const d = s => new Date(s + "T12:00").toLocaleDateString(LANG, { day: "numeric", month: "short" });
+  return f.tipo === "tutto" ? t("fl.all") : f.tipo === "oggi" ? t("per.today") : f.tipo === "custom" ? (f.da === f.a ? d(f.da) : t("fl.range", { a: d(f.da), b: d(f.a) })) : t("fl.last", { n: f.tipo });
 }
 // Disegna il filtro dentro #filtro; onChange parte a ogni scelta.
 function montaFiltro(onChange) {
   const el = $("filtro"), f = filtro(), oggi = ymd(new Date());
   const salva = o => { localStorage.filtroDate = JSON.stringify(o); keepFocus(() => montaFiltro(onChange)); onChange(); };
-  el.innerHTML = `<div class="seg" role="group" aria-label="Periodo">${PRESET.map(([k, n]) => `<button type="button" data-f="${k}" data-k="f:${k}" aria-pressed="${k === f.tipo}">${n}</button>`).join("")}</div>`
-    + (f.tipo === "custom" ? `<label>Dal <input type="date" id="f-da" data-k="f:da" value="${f.da}" max="${oggi}"></label><label>al <input type="date" id="f-a" data-k="f:a" value="${f.a}" max="${oggi}"></label>` : "")
+  el.innerHTML = `<div class="seg" role="group" aria-label="${t("period.aria")}">${PRESET.map(([k, n]) => `<button type="button" data-f="${k}" data-k="f:${k}" aria-pressed="${k === f.tipo}">${n}</button>`).join("")}</div>`
+    + (f.tipo === "custom" ? `<label>${t("fl.from")} <input type="date" id="f-da" data-k="f:da" value="${f.da}" max="${oggi}"></label><label>${t("fl.to")} <input type="date" id="f-a" data-k="f:a" value="${f.a}" max="${oggi}"></label>` : "")
     + `<span class="meta">${filtroLabel(f)}</span>`;
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
     if (b.dataset.f !== "custom") return salva({ tipo: b.dataset.f });
@@ -349,9 +349,9 @@ function montaFiltro(onChange) {
 function tokPerPoint(d) {
   const tok = Object.fromEntries((d.token?.giornaliero || []).map(r => [r.data, r.totale]));
   const days = (d.giornaliero || []).filter(r => r.punti > 0 && tok[r.data]);
-  const rows = days.map(r => ({ data: r.data, v: tok[r.data] / r.punti, tip: `<br><span class='q'>${tk(tok[r.data])} token su ${f1(r.punti)} punti</span>` }));
+  const rows = days.map(r => ({ data: r.data, v: tok[r.data] / r.punti, tip: `<br><span class='q'>${t("tpp.tip", { v: tk(tok[r.data]), p: f1(r.punti) })}</span>` }));
   const sumP = days.reduce((a, r) => a + r.punti, 0), sumT = days.reduce((a, r) => a + tok[r.data], 0);
   const w = d.settimana, ts = d.token?.settimana;
   const avg = sumP ? sumT / sumP : w?.pct && ts ? ts.totale / w.pct : null;
-  return { avg, rows, basis: sumP ? `${rows.length} ${rows.length === 1 ? "giorno misurato" : "giorni misurati"}` : "stima sulla settimana in corso" };
+  return { avg, rows, basis: sumP ? t("tpp.days", { n: rows.length }) : t("tpp.week") };
 }

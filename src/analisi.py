@@ -173,26 +173,20 @@ def _mcp_configurati() -> list[str]:
 
 
 def ottimizza(cx, da, a, mcp_configurati=None) -> list[dict]:
-    """Cosa consuma token senza valore. Ogni voce: titolo, spiegazione, cosa fare, risparmio stimato (token e/o $)."""
+    """Cosa consuma token senza valore. Ogni voce: id (i testi stanno nell'interfaccia, in ogni lingua), parametri `p`, risparmio stimato (token e/o $)."""
     out = []
     rile = cx.execute(
         "SELECT file_path, count(*) n, sum(chars) FROM tool WHERE nome = 'Read' AND file_path IS NOT NULL AND ts >= ? AND ts < ? "
         "GROUP BY sessione, file_path HAVING n >= 3", (da, a)).fetchall()
     if rile:
         voci = sorted(((round(ch / 4 * (n - 1) / n), Path(f).name, n) for f, n, ch in rile), reverse=True)
-        out.append({"id": "riletture", "titolo": "File riletti più volte nella stessa sessione",
-                    "testo": f"{len(rile)} file letti 3 volte o più nella stessa sessione: ogni rilettura rimette lo stesso testo nel contesto.",
-                    "azione": "Dopo la prima lettura lavora a memoria o con Grep sulle righe che servono; per i file che servono sempre, mettili in CLAUDE.md in sintesi.",
-                    "token": sum(v[0] for v in voci), "costo": None,
-                    "voci": [{"k": f"{nome} ({n} volte)", "v": t} for t, nome, n in voci[:8]]})
+        out.append({"id": "riletture", "p": {"n": len(rile)}, "token": sum(v[0] for v in voci), "costo": None,
+                    "voci": [{"k": nome, "n": n, "v": t} for t, nome, n in voci[:8]]})
     grossi = cx.execute("SELECT nome, count(*), sum(chars / 4 - ?) FROM tool WHERE chars > ? AND ts >= ? AND ts < ? GROUP BY 1 ORDER BY 3 DESC",
                         (GRANDE, GRANDE * 4, da, a)).fetchall()
     if grossi:
-        out.append({"id": "grossi", "titolo": "Risultati di tool molto grandi",
-                    "testo": f"{sum(g[1] for g in grossi)} risultati oltre {GRANDE // 1000}k token: restano nel contesto e vengono riletti a ogni chiamata successiva.",
-                    "azione": "Restringi le richieste (Grep con pattern, Read con offset e limit, comandi con head/tail) o delega l'esplorazione a un subagent.",
-                    "token": sum(g[2] for g in grossi), "costo": None,
-                    "voci": [{"k": f"{n} ({c} {'risultato' if c == 1 else 'risultati'})", "v": t} for n, c, t in grossi[:8]]})
+        out.append({"id": "grossi", "p": {"n": sum(g[1] for g in grossi), "k": GRANDE // 1000}, "token": sum(g[2] for g in grossi), "costo": None,
+                    "voci": [{"k": n, "n": c, "v": t} for n, c, t in grossi[:8]]})
     alto = _riga("alto")
     for m, *v in cx.execute(
             f"SELECT modello, count(*), sum(input), sum(output), sum(cw_5m), sum(cw_1h), sum(cache_letta) FROM chiamate "
@@ -201,9 +195,7 @@ def ottimizza(cx, da, a, mcp_configurati=None) -> list[dict]:
     if alto["chiamate"]:
         sess = cx.execute(f"SELECT count(DISTINCT sessione) FROM chiamate WHERE sidechain = 0 AND {CTX} > ? AND ts >= ? AND ts < ?",
                           (CONTESTO_ALTO, da, a)).fetchone()[0]
-        out.append({"id": "contesto", "titolo": "Sessioni con contesto molto grande",
-                    "testo": f"{alto['chiamate']} chiamate in {sess} sessioni con oltre {CONTESTO_ALTO // 1000}k token di contesto: ognuna rilegge tutto.",
-                    "azione": "Con /compact a metà lavoro, o /clear tra un compito e l'altro, il contesto riparte piccolo. Il costo indicato è quello di quelle chiamate, non il risparmio.",
+        out.append({"id": "contesto", "p": {"calls": alto["chiamate"], "n": sess, "k": CONTESTO_ALTO // 1000},
                     "token": None, "costo": round(alto["costo"], 2), "voci": []})
     ora = _riga("1h")
     for m, c5, c1 in cx.execute("SELECT modello, sum(cw_5m), sum(cw_1h) FROM chiamate WHERE ts >= ? AND ts < ? GROUP BY 1", (da, a)):
@@ -212,19 +204,12 @@ def ottimizza(cx, da, a, mcp_configurati=None) -> list[dict]:
             ora["costo"] += c1 * (p["cache_creation_input_token_cost_above_1hr"] - p["cache_creation_input_token_cost"])
             ora["cache_scritta"] += c1
     if ora["costo"] > 0:
-        scritti = f"{ora['cache_scritta']:,}".replace(",", ".")  # separatore delle migliaia all'italiana, solo sul numero
-        out.append({"id": "cache1h", "titolo": "Cache da 1 ora",
-                    "testo": f"{scritti} token scritti con cache da 1 ora, che costa più di quella da 5 minuti.",
-                    "azione": "Solo informativo: la scelta la fa Claude Code. Vale la pena se riprendi spesso le stesse sessioni dopo pause lunghe.",
-                    "token": None, "costo": round(ora["costo"], 2), "voci": []})
+        out.append({"id": "cache1h", "p": {"n": ora["cache_scritta"]}, "token": None, "costo": round(ora["costo"], 2), "voci": []})
     usati = {n.split("__")[1] for (n,) in cx.execute("SELECT DISTINCT nome FROM tool WHERE nome LIKE 'mcp__%' AND ts >= ? AND ts < ?", (da, a)) if n.count("__") >= 2}
     usati |= {m for (m,) in cx.execute("SELECT DISTINCT mcp FROM chiamate WHERE mcp IS NOT NULL AND ts >= ? AND ts < ?", (da, a))}
     mai = [s for s in (_mcp_configurati() if mcp_configurati is None else mcp_configurati) if s not in usati]
     if mai:
-        out.append({"id": "mcp", "titolo": "Server MCP configurati e mai usati",
-                    "testo": f"Nel periodo non è stato chiamato nessun tool di: {', '.join(mai)}. I loro strumenti occupano contesto a ogni sessione.",
-                    "azione": "Disattivali (claude mcp remove) o attivali solo nei progetti che li usano.",
-                    "token": None, "costo": None, "voci": [{"k": s, "v": None} for s in mai]})
+        out.append({"id": "mcp", "p": {"list": ", ".join(mai)}, "token": None, "costo": None, "voci": [{"k": s, "v": None} for s in mai]})
     return out
 
 

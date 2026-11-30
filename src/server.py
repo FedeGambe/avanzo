@@ -19,7 +19,7 @@ from contextlib import closing
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import analisi
 import archivio
@@ -27,7 +27,7 @@ import tokens
 from plan import best_ping, burn_series, daily_usage, fasce_min, forecast, forecast_5h, hm, rate_today, windows_today
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
+DATA = archivio.DATA
 CONFIG = DATA / "config.json"
 LAST = DATA / "limits.json"
 STORICO = DATA / "storico.jsonl"  # una riga per misura: {t, kind, pct, resetsAt}
@@ -164,11 +164,22 @@ class Handler(BaseHTTPRequestHandler):
     def _body(self):
         return json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
 
+    def _locale(self) -> bool:
+        """Solo richieste dirette alla macchina: blocca DNS rebinding (Host) e pagine web altrui (Origin)."""
+        def host(v): return urlsplit(v if "//" in v else "//" + v).hostname
+        o = self.headers.get("Origin")
+        if host(self.headers.get("Host", "")) in ("127.0.0.1", "localhost") and (not o or host(o) in ("127.0.0.1", "localhost")):
+            return True
+        self._send(403, b'{"errore": "forbidden"}')
+        return False
+
     def do_GET(self):
+        if not self._locale():
+            return
         html = "text/html; charset=utf-8"
         files = {  # elenco chiuso: niente percorsi arbitrari dal browser
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
+            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/shell.js": ("shell.js", "text/javascript; charset=utf-8"), "/i18n.js": ("i18n.js", "text/javascript; charset=utf-8"),
             "/analisi": ("analisi.html", html), "/analisi.js": ("analisi.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/baloo2.ttf": ("../brand/font/Baloo2-Bold.ttf", "font/ttf"),
             "/segno.svg": ("../brand/logo/mono/avanzo-marchio-mono-neve.svg", "image/svg+xml"),
@@ -190,6 +201,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404)
 
     def do_POST(self):
+        if not self._locale():
+            return
         try:
             ev = self._body()
             # ponytail: anche "/" — un monitor_url senza /event faceva perdere i dati in silenzio
