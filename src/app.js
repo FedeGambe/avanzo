@@ -17,6 +17,7 @@ function weekView(w) {
 // "il 46%" ma "l'88%", "l'11%", "l'1%": articolo davanti ai numeri che iniziano per vocale
 const ilPc = n => `${n === 1 || n === 11 || String(n)[0] === "8" ? "l'" : "il "}${n}%`;
 const punti = v => `${f1(v)} ${Math.abs(v - 1) < .05 ? "punto" : "punti"}`;
+const meter = (p, state) => `<div class="meter${state && state !== "ok" ? " " + state : ""}"><i style="width:${Math.min(100, p)}%"></i></div>`;
 let last = null, burnMode = "oggi";
 
 // Punti bruciati nell'ultima ora, a ogni aggiornamento, contro il budget orario attuale.
@@ -167,42 +168,35 @@ function barSpark(vals) {
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" aria-hidden="true">${vals.map((v, i) => { const h = Math.max(1.5, v / max * H);
     return `<rect${i === vals.length - 1 ? ' class="oggi"' : ""} x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="1.5"/>`; }).join("")}</svg>`;
 }
-const wd = (cls, lab, val, sub, extra = "") => `<div class="wd ${cls}" role="group" aria-label="${esc(plain(`${lab}: ${val}. ${sub}`))}">${extra}<h3>${lab}</h3><div class="wv${plain(val).length > 8 ? " m" : ""}">${val}</div><p>${sub}</p></div>`;
+const wv = val => `<div class="wv${plain(val).length > 8 ? " m" : ""}">${val}</div>`;
+const wd = (lab, val, sub, extra = "", bar = "") => `<div class="wd" role="group" aria-label="${esc(plain(`${lab}: ${val}. ${sub}`))}">${extra}<h3>${lab}</h3>${wv(val)}${bar}<p>${sub}</p></div>`;
+// widget doppio: due mezzi affiancati, ognuno con la sua domanda
+const wd2 = (a, b) => `<div class="wd due" role="group" aria-label="${esc(plain(`${a[0]}: ${a[1]}. ${a[2]}. ${b[0]}: ${b[1]}. ${b[2]}`))}">${[a, b].map(([lab, val, sub]) => `<div class="mezzo"><h3>${lab}</h3>${wv(val)}<p>${sub}</p></div>`).join("")}</div>`;
 
 function widgets(d) {
-  const w = d.settimana, s = d.sessione, tok = d.token || {}, now = Date.now(), out = [], live = [];
-  if (w) {
-    const v = weekView(w);
-    out.push(wd(v.cls, "Settimana", `<div class="livello" id="lv-week"></div><span>${Math.round(100 - w.pct)}%<small> avanza</small></span>`, `usato ${pc(w.pct)} · reset ${when(w.reset)}`));
-    live.push(["lv-week", w.pct, v.cls]);
-  }
-  if (s) {
-    const left = Math.max(0, (T(s.reset) - now) / 6e4), cls = s.esaurito_il ? "bad" : "ok";
-    out.push(wd(cls, "Sessione 5h", `<div class="livello" id="lv-sess"></div><span>${Math.round(100 - s.pct)}%<small> avanza</small></span>`, `usato ${pc(s.pct)} · reset ${hhmm(s.reset)}, tra ${dur(left)}`));
-    live.push(["lv-sess", s.pct, cls]);
-  }
+  const w = d.settimana, s = d.sessione, tok = d.token || {}, now = Date.now(), out = [];
+  // l'uso si legge dalle tacche (colorate dallo stato, come i verdetti sotto); il resto del widget è neutro
+  if (w) out.push(wd("Settimana", `<span>${Math.round(w.pct)}%<small> usato</small></span>`, `reset ${when(w.reset)}`, "", meter(w.pct, weekView(w).recover ? "" : weekView(w).cls)));
+  if (s) out.push(wd("Sessione 5h", `<span>${Math.round(s.pct)}%<small> usato</small></span>`, `reset ${hhmm(s.reset)}, tra ${dur(Math.max(0, (T(s.reset) - now) / 6e4))}`, "", meter(s.pct, s.esaurito_il && "bad")));
   // ritmo adesso: punti/h dell'ultima ora contro il budget orario, con la tendenza dell'ultima mezz'ora
   const all = (w?.consumo || []).map(([t, v]) => [T(t), v]);
   if (w && all.length >= 2) {
     const cur = all.at(-1)[1], b = w.budget_ora, before = [...all].reverse().find(p => p[0] <= now - 18e5)?.[1];
     const trend = before == null ? "" : Math.abs(cur - before) < .5 ? "stabile" : cur > before ? "in aumento" : "in calo";
     const arrow = trend === "stabile" ? "→" : trend === "in aumento" ? "↑" : trend === "in calo" ? "↓" : "";
-    out.push(wd(cur <= b ? "ok" : weekState(w, cur), "Ritmo adesso", `${arrow ? `<span aria-hidden="true">${arrow}</span>` : ""}<span>${f1(cur)}<small> punti/h</small></span>`,
+    out.push(wd("Ritmo adesso", `${arrow ? `<span aria-hidden="true">${arrow}</span>` : ""}<span>${f1(cur)}<small> punti/h</small></span>`,
       `${cur <= b ? "entro" : "sopra"} il budget di ${f1(b)}${trend ? ` · ${trend}` : ""}`, spark(all.filter(p => p[0] >= now - 3 * 36e5), now - 3 * 36e5, now, b)));
-  } else out.push(wd("", "Ritmo adesso", "–", "servono almeno due misure"));
-  // quando finisce: il primo limite che finisce prima del reset (sessione o settimana), altrimenti "in linea"
+  } else out.push(wd("Ritmo adesso", "–", "servono almeno due misure"));
+  // quando finisce: il primo limite che finisce prima del reset (sessione o settimana), altrimenti "in linea"; accanto, la prossima mossa
   const fin = [];
-  if (s?.esaurito_il) fin.push({ iso: s.esaurito_il, cls: "bad", val: verso(s.esaurito_il), sub: `sessione, prima del reset delle ${hhmm(s.reset)}` });
-  if (w?.esaurito_il) { const v = weekView(w); fin.push({ iso: w.esaurito_il, cls: v.cls, val: versoGiorno(w.esaurito_il), sub: v.recover ? `settimana con la media; al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}` : "settimana, a questo ritmo" }); }
+  if (s?.esaurito_il) fin.push({ iso: s.esaurito_il, val: verso(s.esaurito_il), sub: `sessione, prima del reset delle ${hhmm(s.reset)}` });
+  if (w?.esaurito_il) { const v = weekView(w); fin.push({ iso: w.esaurito_il, val: versoGiorno(w.esaurito_il), sub: v.recover ? `settimana con la media; al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}` : "settimana, a questo ritmo" }); }
   fin.sort((a, b) => T(a.iso) - T(b.iso));
-  out.push(fin.length ? wd(fin[0].cls, "Finisce verso", fin[0].val, fin[0].sub)
-    : wd(s || w ? "ok" : "", "Finisce verso", "In linea", s || w ? `al reset circa ${w ? Math.round(w.previsto_al_reset) + "% settimana" : ""}${w && s ? ", " : ""}${s ? Math.round(s.al_reset) + "% sessione" : ""}` : "nessun dato"));
   const ns = nextStep(d);
-  out.push(wd("", "Prossima mossa", ns.at, ns.txt));
-  out.push(wd("", "Token oggi", `<span>${tok.oggi ? tk(tok.oggi.totale) : "–"}</span>`,
+  out.push(wd2(["Finisce verso", fin[0]?.val ?? (s || w ? "In linea" : "–"), fin[0]?.sub ?? (s || w ? `al reset circa ${w ? Math.round(w.previsto_al_reset) + "% settimana" : ""}${w && s ? ", " : ""}${s ? Math.round(s.al_reset) + "% sessione" : ""}` : "nessun dato")], ["Prossima mossa", ns.at, ns.txt]));
+  out.push(wd("Token oggi", `<span>${tok.oggi ? tk(tok.oggi.totale) : "–"}</span>`,
     `${tok.settimana ? `${tk(tok.settimana.totale)} dal reset · ` : ""}<a href="/analisi#token" data-k="wd:analisi">Analisi</a>`, barSpark((tok.giornaliero || []).slice(-7).map(r => r.totale))));
   $("widgets").innerHTML = out.join("");
-  live.forEach(a => livello($(a[0]), a[1], a[2]));
 }
 // Verdetto in due righe: la prima risponde a "ci sto dentro?", la seconda dice cosa fare.
 const verdict = (cls, head, rest) => `<b class="${cls}">${head}</b>${rest}`;
