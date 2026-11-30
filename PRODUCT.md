@@ -38,4 +38,4 @@ Marchio in brand/BRAND.md, interfaccia in DESIGN.md. Non deve somigliare al look
 4. Previsioni oneste: dire quando un valore è approssimato.
 
 ## Accessibility & Inclusion
-Tema chiaro e scuro entrambi curati; obiettivo contrasto WCAG AA (eccezioni note nel tema chiaro in DESIGN.md).
+Tema chiaro e scuro entrambi curati; obiettivo contrasto WCAG AA (verificato da tests/contrasti.py).

@@ -60,6 +60,7 @@ Su fondo chiaro: corpo `#121214`, cursore `#E8590C`.
 | Inchiostro | `#121214` | Testo su chiaro, testo su arancio |
 | Arancio | `#FF6A1F` | Unico accento, su scuro |
 | Arancio fondo | `#E8590C` | Unico accento, su chiaro: solo forme e testi grandi |
+| Arancio testo | `#B34100` | Link e testi piccoli arancio su chiaro |
 
 - Scuro è il tema principale; il chiaro va curato allo stesso modo. Contrasto del testo almeno WCAG AA (4,5:1).
 - L'arancio segna la cosa accesa: cursore, voce attiva, azione principale, dato reale. Mai grandi campiture nell'app; nelle copertine va bene l'onda.

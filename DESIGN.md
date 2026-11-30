@@ -10,24 +10,25 @@ Valori in testa a `src/style.css`, che fa fede. Scuro di default; "Come il siste
 
 | Token | Ruolo | Chiaro | Scuro |
 |---|---|---|---|
-| `--paper` | sfondo pagina | `#E6E6E8` | `#0F0F10` |
-| `--page` | sezioni, header | `#F2F2F3` | `#1A1A1B` |
-| `--rule` | bordi, parte vuota di livello e tacche | `#D2D2D5` | `#2F2F31` |
-| `--rule-soft` | griglia dei grafici, separatori KPI | `#DCDCDE` | `#343436` |
+| `--paper` | sfondo pagina | `#F4F4F5` | `#0F0F10` |
+| `--page` | sezioni, header | `#FFFFFF` | `#1A1A1B` |
+| `--rule` | bordi, parte vuota di livello e tacche | `#D8D8DC` | `#2F2F31` |
+| `--rule-soft` | griglia dei grafici, separatori KPI | `#E8E8EB` | `#343436` |
 | `--ink` | testo principale, parte piena del livello | `#121214` | `#F4F4F5` |
-| `--ink-2` | testo secondario, etichette, icone | `#5F5F63` | `#A1A1A6` |
-| `--pen` | dati reali, link, azioni, voce attiva | `#E8590C` | `#FF6A1F` |
-| `--on-pen` | testo su `--pen` | `#FFFFFF` | `#0F0F10` |
+| `--ink-2` | testo secondario, etichette, icone | `#5A5A60` | `#A1A1A6` |
+| `--pen` | dati reali, azioni, voce attiva: solo forme | `#E8590C` | `#FF6A1F` |
+| `--pen-ink` | arancio come testo: link | `#B34100` | `#FF6A1F` |
+| `--on-pen` | testo su `--pen` | `#121214` | `#0F0F10` |
 | `--pencil` | budget, finestre consigliate, "nessun dato": solo linee, mai testo | `#8A8A93` | `#71717A` |
 | `--hl`, `--hl-strong` | ore di lavoro, selezione testo; non portano testo | giallo al 38% e 80% | giallo al 13% e 34% |
-| `--cursor` | punto sotto il puntatore nei grafici | `#E6B800` | `#FFDA44` |
+| `--cursor` | punto sotto il puntatore nei grafici | `#A87D00` | `#FFDA44` |
 | `--ok` | in linea | `#0F7455` | `#3ECF8E` |
 | `--warn` | attenzione: al reset tra 100% e 110%, oppure in recupero | `#925B00` | `#E8B93E` |
 | `--bad` | sforamento, linea del 100% | `#C2382F` | `#F26D6D` |
 
 - **Accenti dei pannelli** (`--c-*`, solo Analisi): identificano il pannello, mai lo stato.
 - **Tipi di token** (`--t-*`): azzurro cache letta, giallo cache scritta, arancio input, rosso-arancio output.
-- **Contrasto:** il testo deve rispettare WCAG AA. In scuro è così. In chiaro restano da sistemare `--pen` come testo (2,9–3,2:1), `--on-pen` su `--pen` (3,6:1) e `--bad` su `--paper` (4,3:1): non usarli in nuovi testi piccoli.
+- **Contrasto:** testo 4,5:1 e forme dei dati 3:1 in entrambi i temi. Lo verifica `python tests/contrasti.py`, da rilanciare se cambi un colore.
 
 ## Struttura
 
