@@ -87,7 +87,7 @@ def api() -> dict:
            "giornaliero": daily_usage(storico)[-14:], "finestre_oggi": windows_today(storico, now)}
     es = tokens.entries()
     oggi = now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-    out["token"] = {"oggi": tokens.total(es, oggi), "giornaliero": tokens.keep(TOKEN_GIORNI, tokens.daily(es))[-30:]}
+    out["token"] = {"oggi": tokens.total(es, oggi), "giornaliero": tokens.keep(TOKEN_GIORNI, tokens.daily(es))}
     for lim in limits["rate_limits"]:
         at = datetime.fromisoformat(lim["resetsAt"]).astimezone()
         pct = float(lim.get("percentUsed", 0))
