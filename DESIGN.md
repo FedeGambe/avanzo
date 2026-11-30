@@ -56,7 +56,7 @@ Il link è `--pen-ink` sottolineato. L'arancio pieno è solo l'azione primaria, 
 
 Sei widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione 5h** (quanto avanza, con il livello del marchio), **Ritmo adesso** (punti/h contro budget, freccia di tendenza, sparkline delle ultime 3 ore), **Finisce verso** (il primo limite che finisce prima del reset, oppure "In linea"), **Prossima mossa** (ping, reset o prossima finestra), **Token oggi** (barre degli ultimi 7 giorni, link ad Analisi).
 
-- Lo stato (`ok`/`warn`/`bad`) tinge fondo (7%), filetto sinistro e valore; è l'unico posto dove il fondo colorato è ammesso. Senza stato (Prossima mossa, Token oggi) il widget è neutro.
+- Lo stato (`ok`/`warn`/`bad`) tinge fondo (7%), bordo e valore (niente filetto laterale); è l'unico posto dove il fondo colorato è ammesso. Senza stato (Prossima mossa, Token oggi) il widget è neutro.
 - Gli stati usano gli stessi modelli dei verdetti sotto (`weekView`, `stateAt` in `src/app.js`): non si contraddicono mai.
 - Sotto 1280 px sono 3 per riga, sotto 700 px 2 e senza sparkline.
 
