@@ -1,16 +1,39 @@
 // Struttura comune delle pagine: in alto marchio, nome pagina e filtri; sotto, il menu per cambiare pagina.
 // <header data-filtro data-progetto> dice quali filtri servono; il nome pagina è il testo già dentro l'header.
+// Forme del marchio riusate nell'interfaccia: stesse misure di brand/genera.py (BODY e BARS), griglia 64.
+const SEGNO = {
+  corpo: "M2 21C2 12.5 7 8 14.5 8C22.5 8 25.5 17 34.5 17C41.5 17 43.500 12.5 50 12.5C57 12.5 62 17 62 24V45A13 13 0 0 1 49 58H15A13 13 0 0 1 2 45Z",
+  barre: [13, 20, 27, 20, 13].map((x, i) => `<rect x="${x}" y="${(22.6 + 6.1 * i).toFixed(1)}" width="14" height="4.8" rx="2.4" style="--i:${i}"/>`).join(""),
+  cursore: '<rect class="cur" x="33" y="47" width="18" height="4.8" rx="2.4" style="--i:5"/>',
+};
+// Livello: il marchio si svuota con il consumo. pct = usato (null: nessun dato), cls = stato, che colora solo il cursore.
+function livello(el, pct, cls = "") {
+  const id = el.id + "-m", r = pct == null ? 0 : Math.max(0, Math.min(100, 100 - pct)) / 100, y = 58 - 50 * r;
+  // pieno: il corpo intero, con la sua cresta; sotto, un'onda al livello rimasto
+  const onda = r === 0 ? "" : r === 1 ? "M0 0H64V64H0Z" : `M0 ${y}C10 ${y - 4} 20 ${y - 4} 32 ${y}S54 ${y + 4} 64 ${y}V64H0Z`;
+  el.innerHTML = `<svg viewBox="2 8 60 50" aria-hidden="true"><mask id="${id}"><rect width="64" height="64" fill="#fff"/><g fill="#000">${SEGNO.barre}${SEGNO.cursore}</g></mask>`
+    + `<clipPath id="${id}c"><path d="${onda}"/></clipPath><g mask="url(#${id})"><path class="vuoto" d="${SEGNO.corpo}"/><path class="pieno" clip-path="url(#${id}c)" d="${SEGNO.corpo}"/></g>${SEGNO.cursore}</svg>`;
+  el.className = `livello ${cls}`;
+  const testo = pct == null ? "Nessun dato" : `Avanza circa il ${Math.round(100 * r)}%`;
+  el.setAttribute("aria-label", testo);
+  el.dataset.tip = `<b>${testo}</b>`;
+}
+// Caricamento: le barre del prompt si accendono in sequenza, il cursore per ultimo.
+const caricamento = testo => `<div class="carica" role="status"><svg viewBox="12 21 40 32" aria-hidden="true">${SEGNO.barre}${SEGNO.cursore}</svg><span>${testo}</span></div>`;
+
 (() => {
   const ico = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const PAG = [
-    ["/", "Dashboard", "blu", ico('<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/>')],
-    ["/analisi", "Analisi", "arancio", ico('<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>')],
-    ["/impostazioni", "Impostazioni", "verde", ico('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>')],
+    ["/", "Dashboard", "blu", ico('<path d="M3 9C3 6 5 4 7.5 4C11 4 10.500 7 13.500 7C16 7 16 5.500 18 5.500C20 5.500 21 7.500 21 9.500V16a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M8 11.5h3M13 15.500h3"/>')],
+    ["/analisi", "Analisi", "arancio", ico('<path d="M4 5h6M8 9.700h6M12 14.300h8M6 19h6"/>')],
+    ["/impostazioni", "Impostazioni", "verde", ico('<path d="M3 7h8M18 7h3M3 17h3M13 17h8"/><circle cx="14.500" cy="7" r="2.500"/><circle cx="9.500" cy="17" r="2.500"/>')],
   ];
   const h = document.querySelector("header"), cur = PAG.find(p => p[0] === location.pathname) || PAG[0];
-  h.innerHTML = `<div class="brand"><img class="pos" src="/logo-orizzontale.svg" alt="Tempo" width="95" height="22"><img class="neg" src="/logo-orizzontale-negativo.svg" alt="" width="95" height="22">`
+  h.innerHTML = `<div class="brand"><img class="pos" src="/logo-orizzontale.svg" alt="Avanzo"><img class="neg" src="/logo-orizzontale-negativo.svg" alt="">`
     + `<h1>${cur[1]}</h1></div><div class="ctl">${"filtro" in h.dataset ? '<div class="filtro" id="filtro"></div>' : ""}${"progetto" in h.dataset ? '<div id="progetto"></div>' : ""}</div>`;
   const faccia = p => `${p[3]}<span>${p[1]}</span>`;
   h.insertAdjacentHTML("afterend", `<nav class="dock" aria-label="Pagine"><ul>${PAG.map(p =>
     `<li style="--c:var(--c-${p[2]})"><a href="${p[0]}"${p === cur ? ' aria-current="page"' : ""}><span class="f">${faccia(p)}</span><span class="b" aria-hidden="true">${faccia(p)}</span></a></li>`).join("")}</ul></nav>`);
+  // piede: l'onda del marchio chiude ogni pagina
+  document.querySelector("main").insertAdjacentHTML("afterend", `<footer class="piede"><svg viewBox="0 0 1280 120" preserveAspectRatio="none" aria-hidden="true"><path class="o1" d="M0 56C150 0 270 0 400 38C560 84 700 98 860 72C1010 48 1120 44 1280 74V120H0Z"/><path class="o2" d="M0 92C170 40 300 46 430 76C600 112 740 116 900 96C1050 80 1150 82 1280 100V120H0Z"/></svg><p>Avanzo<i></i><span>Claude usage monitor</span></p></footer>`);
 })();

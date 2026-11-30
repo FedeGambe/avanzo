@@ -1,23 +1,24 @@
-/* Palette Tempo, ripresa da codeburn.app: nero caldo con superfici grigio-viola, accento arancio Claude, giallo come
+/* Palette Avanzo, ripresa da codeburn.app: nero caldo con superfici grigio-viola, accento arancio Claude, giallo come
    evidenziatore (ore di lavoro), grigi zinco per testo secondario e matita; stato: azzurro/verde in linea, giallo-arancio
    attenzione, rosso sforamento. Il tema chiaro è la stessa famiglia su carta calda. */
 :root {
   color-scheme: light dark;
   --paper: light-dark(#e6e6e8, #0f0f10); --page: light-dark(#f2f2f3, #1a1a1b); --rule: light-dark(#d2d2d5, #2f2f31); --rule-soft: light-dark(#dcdcde, #343436);
   --ink: light-dark(#121214, #f4f4f5); --ink-2: light-dark(#5f5f63, #a1a1a6);
-  --pen: light-dark(#e8590c, #f2701c); --on-pen: light-dark(#ffffff, #0f0f10); --pencil: light-dark(#8a8a93, #71717a);
+  --pen: light-dark(#e8590c, #ff6a1f); --on-pen: light-dark(#ffffff, #0f0f10); --pencil: light-dark(#8a8a93, #71717a);
   --hl: light-dark(rgb(255 218 68 / .38), rgb(255 218 68 / .13)); --hl-strong: light-dark(rgb(255 218 68 / .8), rgb(255 218 68 / .34));
   --ok: light-dark(#0f7455, #3ecf8e); --warn: light-dark(#925b00, #e8b93e); --bad: light-dark(#c2382f, #f26d6d);
   --cursor: light-dark(#e6b800, #ffda44);
   --brand: light-dark(#c2561f, #ff8c00);
   /* accenti dei pannelli (stile codeburn): decorano il titolo e il bordo, mai lo stato */
-  --c-blu: light-dark(#2a78d6, #3987e5); --c-verde: light-dark(#1baf7a, #199e70); --c-arancio: light-dark(#e8590c, #f2701c);
+  --c-blu: light-dark(#2a78d6, #3987e5); --c-verde: light-dark(#1baf7a, #199e70); --c-arancio: light-dark(#e8590c, #ff6a1f);
   --c-magenta: light-dark(#e87ba4, #d55181); --c-ciano: light-dark(#0e7490, #5eead4); --c-viola: light-dark(#6d28d9, #a78bfa);
   --g1: #7aa2f7; --g2: #ffda44; --g3: #ff7a3d;
 }
 /* tema scelto in Impostazioni (theme script in <head>); senza scelta segue il sistema */
 :root[data-tema=chiaro] { color-scheme: light; } :root[data-tema=scuro] { color-scheme: dark; }
 
+@font-face { font-family: "Baloo 2"; src: url(/baloo2.ttf); font-weight: 700; font-display: swap; }
 * { box-sizing: border-box; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html { scrollbar-color: var(--rule) var(--paper); }
@@ -30,9 +31,9 @@ main { max-width: 1480px; margin: 0 auto; padding: 32px 56px 64px; display: grid
 /* header fisso: a sinistra marchio e nome pagina, a destra i filtri (periodo, progetto); sfondo pieno così il contenuto scorre sotto */
 header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; position: sticky; top: 0; z-index: 20; margin: -18px -24px 40px; padding: 7px 24px; background: var(--page); color: var(--ink); border-bottom: 1px solid var(--rule); box-shadow: 0 0 0 100vmax var(--page); clip-path: inset(0 -100vmax); }
 header .brand { display: flex; align-items: center; gap: 16px; }
-header .brand img { display: block; height: 22px; width: auto; }
+header .brand img { display: block; height: 30px; width: auto; }
 header .brand .pos { display: none; } :root[data-scuro=false] header .brand .pos { display: block; } :root[data-scuro=false] header .brand .neg { display: none; }
-header h1 { font-size: 15px; font-weight: 650; margin: 0; letter-spacing: -.01em; padding-left: 16px; border-left: 1px solid var(--rule); line-height: 22px; }
+header h1 { font: 700 17px/22px "Baloo 2", system-ui, sans-serif; margin: 0; letter-spacing: -.01em; padding-left: 16px; border-left: 1px solid var(--rule); line-height: 22px; }
 header .ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 header .filtro .meta { display: none; }
 /* menu pagine (da glow-menu): pillola centrata; al passaggio la voce si ribalta e mostra il retro con il colore della pagina */
@@ -45,7 +46,7 @@ header .filtro .meta { display: none; }
 .dock .f { transform-origin: center bottom; } .dock .b { transform-origin: center top; transform: rotateX(90deg); opacity: 0; color: var(--ink); }
 .dock a:hover .f, .dock a:focus-visible .f { transform: rotateX(-90deg); opacity: 0; }
 .dock a:hover .b, .dock a:focus-visible .b { transform: none; opacity: 1; }
-.dock svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .dock a[aria-current] { color: var(--ink); background: var(--rule-soft); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .dock a > span { transition: none; } }
 /* barra indicatori: widget di stato e freschezza dei dati, fuori dall'header */
@@ -53,13 +54,13 @@ header .filtro .meta { display: none; }
 #verdict { margin: 0; font-size: 15px; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* widget di stato: tinta, bordo e pallino prendono il colore dello stato (ok / warn / bad) */
 #verdict .pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 12px; border-radius: 999px; font-weight: 650; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: color-mix(in srgb, currentColor 12%, transparent); }
-#verdict .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+#verdict .pill::before { content: ""; width: 14px; height: 5px; border-radius: 3px; background: currentColor; }
 #fresh { color: var(--ink-2); font-size: 14px; text-align: right; }
 
 section { background: var(--page); border: 1px solid var(--rule); border-radius: 14px; padding: 18px 20px 16px; min-width: 0; }
 .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
-.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .tips { display: flex; gap: 10px; align-items: flex-start; border-top: 1px solid var(--rule-soft); padding: 12px 0 0; margin: 12px 0 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; }
 .tips b { color: var(--ink); font-weight: 600; }
 .tips[hidden] { display: none; } .tips p { margin: 0; } .tips .ico { stroke: var(--ink-2); margin-top: 2px; }
@@ -79,7 +80,8 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; displ
 .kpi .v { font-size: 20px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
 .kpi .v small { font-size: 12.5px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-left: 2px; }
 .kpi .s { font-size: 12.5px; color: var(--ink-2); }
-.meter { height: 5px; background: var(--rule-soft); border-radius: 3px; margin-top: 5px; overflow: hidden; }
+/* dieci tacche arrotondate, come le barre del marchio */
+.meter { height: 7px; background: var(--rule); margin: 5px 0 2px; overflow: hidden; -webkit-mask: var(--tacca) 0 0 / 10% 100%; mask: var(--tacca) 0 0 / 10% 100%; }
 .meter i { display: block; height: 100%; background: var(--pen); border-radius: 3px; }
 .meter.warn i { background: var(--warn); } .meter.bad i { background: var(--bad); }
 
@@ -168,8 +170,9 @@ section:has(.chart) { display: flex; flex-direction: column; }
 .tl { position: relative; height: 66px; margin-top: 24px; border-bottom: 1px solid var(--rule); }
 .tl .work { position: absolute; top: 0; bottom: 0; background: var(--hl); border-radius: 2px; }
 .tl .blk { position: absolute; height: 22px; border-radius: 4px; font-size: 11.5px; line-height: 22px; padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: default; }
+.tl .blk { border-radius: 11px; }
 .tl .real { top: 8px; background: var(--pen); color: var(--on-pen); font-weight: 600; }
-.tl .win { top: 36px; background: var(--page); color: var(--ink); border: 1px dashed var(--pencil); line-height: 20px; }
+.tl .win { top: 36px;  background: var(--page); color: var(--ink); border: 1px dashed var(--pencil); line-height: 20px; }
 .tl .blk:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tl .blk.tight { color: transparent; }
 /* adesso: la penna sull'ora attuale, come nel logo */
@@ -232,7 +235,7 @@ dialog.larga table.t { font-size: 13px; }
 section.pan { border-radius: 14px; padding: 16px 20px 14px; box-shadow: none; }
 .pan .top { border-bottom: 0; padding-bottom: 6px; }
 .pan h2 { font: 600 12px/1.4 system-ui, "Segoe UI", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
-.pan h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ac); }
+.pan h2::before { content: ""; width: 16px; height: 6px; border-radius: 3px; background: var(--ac); }
 .pan .meta { font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .pan.full { grid-column: 1 / -1; } .pan.span2 { grid-column: span 2; }
 .pan .status:first-of-type { margin-top: 0; }
@@ -246,3 +249,36 @@ section.pan { border-radius: 14px; padding: 16px 20px 14px; box-shadow: none; }
 .pan .rank .val small { display: inline; margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
 @media (max-width: 1100px) { .pans { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pan.span2 { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .pans { grid-template-columns: 1fr; } }
+
+/* ---- Elementi del marchio (forme in shell.js) ---- */
+:root { --tacca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 7' preserveAspectRatio='none'%3E%3Crect width='9.6' height='7' rx='3'/%3E%3C/svg%3E"); }
+/* livello: il marchio che si svuota; lo stato colora solo il cursore */
+.risposta { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.risposta .status { margin: 0; min-width: 0; }
+.livello { flex: none; width: 76px; border-radius: 14px; color: var(--ink-2); }
+.livello svg { display: block; width: 100%; height: auto; }
+.livello .vuoto { fill: var(--rule); } .livello .pieno { fill: var(--ink); } .livello > svg > .cur { fill: currentColor; }
+.livello.ok { color: var(--ok); } .livello.warn { color: var(--warn); } .livello.bad { color: var(--bad); }
+/* caricamento */
+.carica { display: grid; justify-items: center; gap: 14px; padding: 56px 0; font-size: 14px; color: var(--ink-2); }
+.carica svg { width: 60px; fill: var(--ink); } .carica .cur { fill: var(--pen); }
+.carica rect { animation: accendi 1.5s calc(var(--i) * .13s) infinite both; }
+@keyframes accendi { 0%, 100% { opacity: .18; } 25%, 60% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .carica rect { animation: none; } }
+/* grafico senza dati: il marchio in filigrana sopra il messaggio */
+.chart:not(:has(svg)):not(:empty) { align-content: center; gap: 12px; }
+.chart:not(:has(svg)):not(:empty)::before { content: ""; width: 84px; height: 84px; background: var(--rule); -webkit-mask: url(/segno.svg) center / contain no-repeat; mask: url(/segno.svg) center / contain no-repeat; }
+/* voce attiva del menu: il cursore sotto */
+.dock a { position: relative; }
+.dock a[aria-current]::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--pen); }
+/* piede a onda */
+body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
+main { width: 100%; }
+.piede { position: relative; margin-top: auto; height: 130px; flex: none; }
+.piede svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.piede .o1 { fill: var(--rule-soft); opacity: .55; } .piede .o2 { fill: var(--page); }
+.piede p { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; display: flex; justify-content: center; align-items: baseline; font: 700 16px/1.2 "Baloo 2", system-ui, sans-serif; color: var(--ink); }
+.piede i { width: 5px; height: 5px; border-radius: 50%; background: var(--pen); margin-left: 2px; }
+.piede span { margin-left: 12px; font: 13px system-ui, sans-serif; color: var(--ink-2); }
+/* titoli dei popup nel font del marchio */
+dialog h3 { font-family: "Baloo 2", system-ui, sans-serif; font-weight: 700; }

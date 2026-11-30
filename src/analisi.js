@@ -31,6 +31,7 @@ async function load() {
   if (prog) q.set("progetto", prog);
   const f = filtro();
   if (f.da) { q.set("da", f.da); q.set("a", f.a); }
+  if (!dati) $("vista").innerHTML = `<section class="wide">${caricamento("Carico i dati…")}</section>`;
   const mio = ++load.n; // se cambi vista mentre carica, vale l'ultima richiesta
   try {
     const r = await fetch("/api/analisi?" + q);
@@ -115,7 +116,7 @@ function vToken(d) {
     data: g.k, v: costo ? g.costo : g.totale,
     ...(costo ? {} : { parts: TOK_PARTS.map(([c, , k]) => ({ c, v: g[k] || 0 })) }),
     tip: g.vuoto ? nodata : `<br>${costo ? `${tk(g.totale)} token` : `costo ${usd(g.costo)}`}<br><span class='q'>Clic per il dettaglio</span>`,
-    detail: g.vuoto ? "<p>Nessuna trascrizione: o non hai lavorato, o Claude Code l'ha già cancellata prima che Tempo la archiviasse.</p>"
+    detail: g.vuoto ? "<p>Nessuna trascrizione: o non hai lavorato, o Claude Code l'ha già cancellata prima che Avanzo la archiviasse.</p>"
       : tokDetail(g, 0) + `<p class="q">Costo stimato ${usd(g.costo)}.</p>`,
   }));
   rows.length ? bars($("ch-giorni"), rows, costo ? usd : tk, costo ? "$" : "token", costo ? "Costo stimato per giorno" : "Token per giorno")
@@ -142,7 +143,7 @@ function vSessioni(d) {
 async function apriSessione(s) {
   const dlg = $("dlg");
   $("dlg-title").textContent = `${s.progetto} · ${quando(s.inizio)}`;
-  $("dlg-body").innerHTML = `<p class="q">Carico…</p>`;
+  $("dlg-body").innerHTML = caricamento("Carico la sessione…");
   dlg.classList.add("larga");
   dlg.append(tip); // il tooltip deve stare nel popup, altrimenti resta sotto
   dlg.showModal();

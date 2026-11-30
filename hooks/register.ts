@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-// Mod di Tempo: invia i limiti d'uso (5h e 7g) al server locale.
+// Mod di Avanzo: invia i limiti d'uso (5h e 7g) al server locale.
 // Stessa sorgente di led-monitor (session.measure), porta diversa.
 
 let monitorUrl = 'http://127.0.0.1:8766/event'

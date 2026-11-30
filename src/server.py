@@ -1,5 +1,5 @@
 """
-Tempo — server locale (solo libreria standard).
+Avanzo — server locale (solo libreria standard).
 
   POST /event   limiti d'uso dal mod tempo (hooks/register.ts)
   GET  /        pagina con piano e previsione
@@ -170,9 +170,11 @@ class Handler(BaseHTTPRequestHandler):
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/shell.js": ("shell.js", "text/javascript; charset=utf-8"),
             "/analisi": ("analisi.html", html), "/analisi.js": ("analisi.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
-            "/favicon.svg": ("../brand/tempo-favicon.svg", "image/svg+xml"),
-            "/logo-orizzontale.svg": ("../brand/tempo-orizzontale.svg", "image/svg+xml"),
-            "/logo-orizzontale-negativo.svg": ("../brand/tempo-orizzontale-negativo.svg", "image/svg+xml")}
+            "/baloo2.ttf": ("../brand/font/Baloo2-Bold.ttf", "font/ttf"),
+            "/segno.svg": ("../brand/avanzo-marchio-mono-neve.svg", "image/svg+xml"),
+            "/favicon.svg": ("../brand/avanzo-favicon.svg", "image/svg+xml"),
+            "/logo-orizzontale.svg": ("../brand/avanzo-orizzontale-piccolo-su-chiaro.svg", "image/svg+xml"),
+            "/logo-orizzontale-negativo.svg": ("../brand/avanzo-orizzontale-piccolo-su-scuro.svg", "image/svg+xml")}
         path = self.path.split("?")[0]  # /?check e simili: la query non cambia il file
         if path in files:
             name, ctype = files[path]
@@ -222,7 +224,7 @@ if __name__ == "__main__":
         if not args.no_browser:
             webbrowser.open(url)
         raise SystemExit
-    print("Tempo su", url)
+    print("Avanzo su", url)
     if not args.no_browser:
         webbrowser.open(url)
     srv.serve_forever()

@@ -1,6 +1,6 @@
 {
   "name": "tempo",
   "owner": { "name": "Federico Gamberini" },
-  "description": "Tempo — Claude Code usage monitor: quando iniziare la sessione e previsione dei limiti sui giorni di lavoro",
+  "description": "Avanzo — Claude usage monitor: quando iniziare la sessione e previsione dei limiti sui giorni di lavoro",
   "plugins": [{ "name": "tempo", "source": "./" }]
 }

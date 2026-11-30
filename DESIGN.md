@@ -4,15 +4,17 @@ La dashboard è una pagina d'agenda da ufficio: carta quasi bianca con un filo d
 penna color inchiostro petrolio per ciò che è successo, matita per ciò che è previsto,
 evidenziatore giallo sulle ore di lavoro (il budget esiste solo lì), rosso solo quando si sfora.
 
-## Marchio
+## Marchio: Avanzo, Claude usage monitor
 
-- **Logo (direzione B):** `brand/tempo-marchio.svg`; nella dashboard `brand/tempo-orizzontale.svg` (negativo nel tema scuro) e come favicon `brand/tempo-favicon.svg`, serviti direttamente da `brand/`; quadrato verde bosco con due fasce (mattina gialla, pomeriggio lime)
-  e la penna crema sull'ora attuale; uguale nei due temi.
-- **Scritta:** `tempo.` minuscola, disegnata a tratti con estremi tondi (nessun font), punto in `--brand`.
-- **Solo scritta (direzione A):** `tempo.` con l'evidenziatore giallo sotto "tem", quando non si vuole il marchio.
-- **Kit:** tutte le versioni (orizzontale, verticale, monocromo, negativo, favicon, icona app, avatar) in `brand/`,
-  generate da `brand/genera.py`; foglio di prova in `brand/index.html`.
-- Palette del marchio: giallo `#F6E85A`, lime `#CFE84A`, verde `#6FBF4B`, verde bosco `#2F6B3E`, crema `#FFF7D6`.
+Un terminale che si consuma. Linee guida complete in `brand/index.html`, generate con il kit da `brand/genera.py`.
+
+- **Marchio:** corpo con bordo a onda che cala; cinque barre bucate disegnano `>`, la sesta, arancio, è il cursore `_`. Sotto 32 px si usa `avanzo-marchio-piccolo` (prompt pieno). Niente fiamma.
+- **Scritta:** "Avanzo" in Title case, Baloo 2 700 in tracciati, punto arancio finale (solo nel logo, mai nei testi). Descrittore "Claude usage monitor" solo nel logo completo.
+- **Colori:** notte `#0F0F10`, superficie `#1A1A1B`, neve `#F4F4F5`, inchiostro `#121214`, arancio `#FF6A1F` su scuro e `#E8590C` su chiaro. Un solo accento.
+- **Font:** Baloo 2 700 per il nome della pagina nell'header e i titoli di brand (servito da `/baloo2.ttf`); tutto il resto di sistema, numeri tabulari o monospace.
+- **Id tecnico:** il plugin resta `tempo`, per non rompere l'installazione esistente.
+
+> La sezione "Palette" qui sotto descrive la vecchia versione verde ed è superata: vale `src/style.css`.
 
 ## Palette
 
@@ -36,7 +38,7 @@ La carta non è crema (PRODUCT.md: niente look crema + terracotta): bianco con u
 | `--ok` | in linea | `#2F6B3E` | `#4FC8D0` (acqua, lontano dal lime della penna) |
 | `--warn` | attenzione: al reset tra 100% e 110%, oppure "in recupero" | `#B54708` | `#F38744` |
 | `--bad` | sforamento oltre il 110%, linea del 100% | `#C0262D` | `#FF7A85` |
-| `--brand` | punto di `tempo.`, mai testo né dati | `#2F6B3E` | `#F6E85A` |
+| `--brand` | punto di `Avanzo.`, mai testo né dati | `#2F6B3E` | `#F6E85A` |
 
 Tutto il testo rispetta WCAG AA su `--page` e `--paper` in entrambi i temi.
 L'evidenziatore non porta mai testo.
@@ -63,9 +65,20 @@ L'evidenziatore non porta mai testo.
 ## Aggiornamento: direzione "codeburn" (2026-11-30)
 
 Sostituisce dove in conflitto le regole sopra su palette, sezioni e colore.
-- **Tema:** scuro di default, palette dell'estensione VS Code di codeburn (`plain.css`): sfondo `#0f0f10`, pannelli e intestazione `#1a1a1b`, bordi `#2f2f31`, accento arancio `#f2701c` (chiaro: `#e6e6e8`, `#f2f2f3`, `#e8590c`); "Come il sistema" e "Chiaro" restano scelte esplicite in Impostazioni.
+- **Tema:** scuro di default, palette dell'estensione VS Code di codeburn (`plain.css`): sfondo `#0f0f10`, pannelli e intestazione `#1a1a1b`, bordi `#2f2f31`, accento arancio `#ff6a1f` (chiaro: `#e6e6e8`, `#f2f2f3`, `#e8590c`); "Come il sistema" e "Chiaro" restano scelte esplicite in Impostazioni.
 - **Pannelli:** sezioni a bordo sottile neutro, angoli 14px; in Analisi ogni pannello ha un accento (`--c-blu/verde/arancio/magenta/ciano/viola`) solo come pallino davanti al titolo, titoli maiuscoli spaziati in `--ink-2` (come le etichette del sito codeburn.app). L'accento identifica il pannello, non lo stato: stato = `--ok/--warn/--bad`.
 - **Classifiche:** barre con gradiente azzurro-giallo-arancio (`--g1..g3`), valore in `--warn` monospace a destra, token in grigio.
 - **Layout Analisi:** griglia a 3 colonne (2 su <1100px, 1 su <700px); riepilogo e tabelle a tutta larghezza (`.pan.full`), grafico su 2 colonne (`.pan.span2`).
 - **Periodo:** barra a tab sempre in testa (Oggi, 7/30/90 giorni, Tutto, Personalizzato).
 - **Struttura pagina:** header fisso con marchio e nome della pagina a sinistra, filtri a destra (periodo ovunque; progetto solo in Analisi, filtra tutte le viste lato server). Sotto, menu a pillola centrato (da glow-menu): la voce si ribalta al passaggio e mostra il retro con un alone nel colore della pagina (Dashboard `--c-blu`, Analisi `--c-arancio`, Impostazioni `--c-verde`); header e menu sono generati da `src/shell.js`. Pulsanti segmentati: contenitore a bordo sottile, voce attiva arancio con ombra leggera.
+
+## Elementi del marchio nell'app (2026-11-30)
+
+Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; le stesse come file in `brand/` (`genera.py`). Ogni elemento ha un compito, nessuno è solo decorazione tranne il piede.
+
+- **Livello** (`livello()`): il marchio si svuota con il consumo, accanto al verdetto di Settimana e Sessione. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
+- **Caricamento** (`caricamento()`): le barre del prompt si accendono in sequenza; fermo con `prefers-reduced-motion`.
+- **Tacche:** l'indicatore "Usato" è fatto di dieci barre arrotondate. Pallini di stato e dei pannelli diventano barrette.
+- **Grafico vuoto:** marchio in filigrana sopra il messaggio.
+- **Cursore:** segna la voce attiva del menu. **Piede:** onda e firma in fondo a ogni pagina.
+- **Icone:** corpo a onda, barre e prompt del marchio, tratto 2.2.
