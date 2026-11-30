@@ -58,7 +58,7 @@ Cinque widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione
 
 - I widget sono neutri: niente fondo o bordo colorato. Lo stato (`ok`/`warn`/`bad`) sta solo nelle tacche dell'uso e nei verdetti dei pannelli sotto, con gli stessi modelli (`weekView`, `stateAt` in `src/app.js`): non si contraddicono mai.
 - Sotto 1280 px sono 3 per riga, sotto 700 px 2 (il doppio a tutta riga) e senza sparkline.
-- Il livello del marchio sta nei pannelli Settimana e Sessione, a sinistra del verdetto; nei widget l'uso lo dicono le tacche.
+- Il livello del marchio (34 px) sta nei pannelli Settimana e Sessione, davanti alla prima riga del verdetto, colorato come il titolo (ok/warn/bad), con il cursore in inchiostro; nei widget l'uso lo dicono le tacche.
 
 ## Tipografia
 

@@ -199,7 +199,8 @@ function widgets(d) {
   $("widgets").innerHTML = out.join("");
 }
 // Verdetto in due righe: la prima risponde a "ci sto dentro?", la seconda dice cosa fare.
-const verdict = (cls, head, rest) => `<b class="${cls}">${head}</b>${rest}`;
+// L'icona del livello sta davanti alla prima riga; livello() la riempie dopo che il testo è stato scritto.
+const verdict = (cls, head, rest, id) => `<b class="${cls}"><span class="livello" id="${id}"></span>${head}</b>${rest}`;
 
 function week(d) {
   const w = d.settimana;
@@ -207,26 +208,26 @@ function week(d) {
   const v = weekView(w), st = v.cls;
   const avg = `media della settimana ${f1(w.ritmo_ora)} punti/h, budget ${f1(w.budget_ora)}`;
   const cap = ` Per arrivare al reset resta sotto il ${Math.floor(w.a_fine_oggi_max)}% a fine giornata.`;
-  livello($("lv-week"), w.pct, st);
   $("week-meta").textContent = `reset ${when(w.reset)}`;
   setLive("week-msg", !w.esaurito_il
-    ? verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(w.previsto_al_reset))}.`, ` Ore di lavoro: ${w.ore_lavoro_fatte} fatte, ${w.ore_lavoro_rimaste} rimaste.`)
+    ? verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(w.previsto_al_reset))}.`, ` Ore di lavoro: ${w.ore_lavoro_fatte} fatte, ${w.ore_lavoro_rimaste} rimaste.`, "lv-week")
     : v.recover
-    ? verdict("warn", `In recupero: al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}.`, ` Con la ${avg}, il limite finirebbe verso ${versoGiorno(w.esaurito_il)}.${cap}`)
-    : verdict(st, `A questo ritmo il limite finisce verso ${versoGiorno(w.esaurito_il)}.`, ` In base alla ${avg}.${cap}`));
+    ? verdict("warn", `In recupero: al ritmo di oggi arrivi al reset con circa ${ilPc(v.today)}.`, ` Con la ${avg}, il limite finirebbe verso ${versoGiorno(w.esaurito_il)}.${cap}`, "lv-week")
+    : verdict(st, `A questo ritmo il limite finisce verso ${versoGiorno(w.esaurito_il)}.`, ` In base alla ${avg}.${cap}`, "lv-week"));
+  livello($("lv-week"), w.pct, st);
 }
 
 function session(d) {
   const s = d.sessione;
   if (!s) return;
   const left = Math.max(0, Math.round((T(s.reset) - Date.now()) / 6e4));
-  livello($("lv-sess"), s.pct, s.esaurito_il ? "bad" : "ok");
   $("sess-meta").textContent = `reset ${hhmm(s.reset)} · tra ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`}`;
   // ritmo massimo per arrivare al reset senza finire: punti rimasti diviso ore rimaste
   const maxRate = left > 0 ? Math.max(0, 100 - s.pct) / (left / 60) : 0;
   setLive("sess-msg", s.esaurito_il
-    ? verdict("bad", `A questo ritmo finisce verso le ${verso(s.esaurito_il)}, prima del reset.`, ` Per arrivare alle ${hhmm(s.reset)} resta sotto ${f1(maxRate)} punti/h, oppure fermati: alle ${hhmm(s.reset)} riparte da zero.`)
-    : verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(s.al_reset))}.`, ` Alle ${hhmm(s.reset)} riparte da zero.`));
+    ? verdict("bad", `A questo ritmo finisce verso le ${verso(s.esaurito_il)}, prima del reset.`, ` Per arrivare alle ${hhmm(s.reset)} resta sotto ${f1(maxRate)} punti/h, oppure fermati: alle ${hhmm(s.reset)} riparte da zero.`, "lv-sess")
+    : verdict("ok", `A questo ritmo arrivi al reset con circa ${ilPc(Math.round(s.al_reset))}.`, ` Alle ${hhmm(s.reset)} riparte da zero.`, "lv-sess"));
+  livello($("lv-sess"), s.pct, s.esaurito_il ? "bad" : "ok");
 }
 
 // Prossima cosa da fare. Prima della giornata: il ping. Dopo: la sessione in corso riparte al suo reset
@@ -270,7 +271,6 @@ async function load() {
     render(last = d);
   } catch { $("fresh").innerHTML = `<span class="bad">Server non raggiungibile: avvia avvia.bat.</span>`; }
 }
-for (const id of ["lv-week", "lv-sess"]) livello($(id), null); // marchio vuoto finché non arriva il primo dato
 addEventListener("resize", () => { if (last) { timeline(last.config, last.piano, last.finestre_oggi || []); charts(last); } });
 load();
 setInterval(load, 60000);
