@@ -71,6 +71,7 @@ def riepilogo(cx, da, a) -> dict:
         for k in ("chiamate", "input", "output", "cache_scritta", "cache_letta", "costo", "senza_prezzo"):
             t[k] += r[k]
     t["sessioni"] = cx.execute("SELECT count(DISTINCT sessione) FROM chiamate WHERE ts >= ? AND ts < ?", (da, a)).fetchone()[0]
+    t["giorni"] = cx.execute("SELECT count(DISTINCT strftime('%Y-%m-%d', ts, 'unixepoch', 'localtime')) FROM chiamate WHERE ts >= ? AND ts < ?", (da, a)).fetchone()[0]
     t["riletture"] = round(t["cache_letta"] / t["cache_scritta"], 1) if t["cache_scritta"] else 0  # quante volte si rilegge ciò che si è scritto
     t["contesto_medio"] = round((t["input"] + t["cache_scritta"] + t["cache_letta"]) / t["chiamate"]) if t["chiamate"] else 0
     return _fine(t)
@@ -191,7 +192,7 @@ def ottimizza(cx, da, a, mcp_configurati=None) -> list[dict]:
                     "testo": f"{sum(g[1] for g in grossi)} risultati oltre {GRANDE // 1000}k token: restano nel contesto e vengono riletti a ogni chiamata successiva.",
                     "azione": "Restringi le richieste (Grep con pattern, Read con offset e limit, comandi con head/tail) o delega l'esplorazione a un subagent.",
                     "token": sum(g[2] for g in grossi), "costo": None,
-                    "voci": [{"k": f"{n} ({c} risultati)", "v": t} for n, c, t in grossi[:8]]})
+                    "voci": [{"k": f"{n} ({c} {'risultato' if c == 1 else 'risultati'})", "v": t} for n, c, t in grossi[:8]]})
     alto = _riga("alto")
     for m, *v in cx.execute(
             f"SELECT modello, count(*), sum(input), sum(output), sum(cw_5m), sum(cw_1h), sum(cache_letta) FROM chiamate "
@@ -211,8 +212,9 @@ def ottimizza(cx, da, a, mcp_configurati=None) -> list[dict]:
             ora["costo"] += c1 * (p["cache_creation_input_token_cost_above_1hr"] - p["cache_creation_input_token_cost"])
             ora["cache_scritta"] += c1
     if ora["costo"] > 0:
+        scritti = f"{ora['cache_scritta']:,}".replace(",", ".")  # separatore delle migliaia all'italiana, solo sul numero
         out.append({"id": "cache1h", "titolo": "Cache da 1 ora",
-                    "testo": f"{ora['cache_scritta']:,} token scritti con cache da 1 ora, che costa più di quella da 5 minuti.".replace(",", "."),
+                    "testo": f"{scritti} token scritti con cache da 1 ora, che costa più di quella da 5 minuti.",
                     "azione": "Solo informativo: la scelta la fa Claude Code. Vale la pena se riprendi spesso le stesse sessioni dopo pause lunghe.",
                     "token": None, "costo": round(ora["costo"], 2), "voci": []})
     usati = {n.split("__")[1] for (n,) in cx.execute("SELECT DISTINCT nome FROM tool WHERE nome LIKE 'mcp__%' AND ts >= ? AND ts < ?", (da, a)) if n.count("__") >= 2}

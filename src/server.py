@@ -154,7 +154,8 @@ class Handler(BaseHTTPRequestHandler):
         html = "text/html; charset=utf-8"
         files = {  # elenco chiuso: niente percorsi arbitrari dal browser
             "/": ("index.html", html), "/impostazioni": ("impostazioni.html", html),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
+            "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/grafici.js": ("grafici.js", "text/javascript; charset=utf-8"),
+            "/analisi": ("analisi.html", html), "/analisi.js": ("analisi.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/favicon.svg": ("../brand/tempo-favicon.svg", "image/svg+xml"),
             "/logo-orizzontale.svg": ("../brand/tempo-orizzontale.svg", "image/svg+xml"),
             "/logo-orizzontale-negativo.svg": ("../brand/tempo-orizzontale-negativo.svg", "image/svg+xml")}

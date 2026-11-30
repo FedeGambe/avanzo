@@ -174,3 +174,35 @@ section:has(.chart) { display: flex; flex-direction: column; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
 }
+
+/* Analisi: viste, classifiche, tabelle ordinabili, suggerimenti */
+.vista { display: contents; }
+.bar .seg { align-self: center; }
+.ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px 40px; margin-top: 14px; }
+.ranks:empty { display: none; }
+.ranks h3 { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: 0 0 8px; }
+.rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rank li { display: grid; grid-template-columns: minmax(120px, 1.7fr) 1.2fr 96px; gap: 10px; align-items: center; font-size: 14px; }
+.rank .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank .bw { height: 8px; background: var(--rule-soft); border-radius: 4px; overflow: hidden; }
+.rank .bw i { display: block; height: 100%; background: var(--pen); border-radius: 4px; }
+.rank .val { text-align: right; font-weight: 600; white-space: nowrap; }
+.rank .val small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.tw { overflow-x: auto; }
+table.t { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+table.t th, table.t td { padding: 7px 12px; text-align: right; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+table.t .l { text-align: left; } table.t td.l { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+table.t thead th { border-bottom-color: var(--rule); }
+table.t th button { font: inherit; font-size: 12.5px; font-weight: 500; color: var(--ink-2); background: none; border: 0; padding: 0; cursor: pointer; }
+table.t th[aria-sort=ascending] button, table.t th[aria-sort=descending] button { color: var(--ink); font-weight: 650; }
+.lnk { font: inherit; color: var(--pen); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+dialog.larga { width: min(860px, calc(100vw - 32px)); }
+dialog.larga h3 { text-transform: none; }
+dialog.larga .chart { min-height: 260px; }
+dialog.larga table.t { font-size: 13px; }
+.ott { padding: 14px 0; border-top: 1px solid var(--rule-soft); } .ott:first-of-type { border-top: 0; padding-top: 10px; }
+.ott h3 { font-size: 15px; font-weight: 650; margin: 0; }
+.ott p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); text-wrap: pretty; } .ott p b { color: var(--ink); font-weight: 600; }
+.ott .gain { font-weight: 650; color: var(--ink); } .ott .gain:empty { display: none; }
+.voci { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); } .voci small { margin-left: 6px; }
+.q { color: var(--ink-2); font-size: 13px; }

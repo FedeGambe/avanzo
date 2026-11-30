@@ -18,7 +18,8 @@ Ragiona sulle ore di lavoro dell'utente, non sul tempo di calendario: budget, ri
 ## Operating Context
 - Il mod `tempo` (hooks/register.ts) invia i limiti al server a ogni turno di Claude Code.
 - Server Python solo libreria standard (src/server.py), pagina servita in locale su 127.0.0.1:8766, aggiornata ogni 60 s.
-- Token letti dalle trascrizioni di Claude Code (~/.claude/projects) e salvati per giorno in data/.
+- Token letti dalle trascrizioni di Claude Code (~/.claude/projects) e archiviati in modo incrementale in data/archivio.db (SQLite): lo storico resta anche quando Claude Code cancella le trascrizioni (cleanupPeriodDays alzato a 3650).
+- Pagina Analisi (token, sessioni, tool e attività, ottimizza) sull'archivio; i costi sono stime a prezzi API pubblici (tabella LiteLLM scaricata, in cache 24 h in data/prezzi.json, con ripiego incorporato), non fatture.
 - Pagina Impostazioni separata per giorni, fasce orarie e orario minimo del ping.
 
 ## Capabilities and Constraints
