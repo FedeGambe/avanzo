@@ -32,13 +32,33 @@ Valori in testa a `src/style.css`, che fa fede. Scuro di default; "Come il siste
 
 ## Struttura
 
-- **Header e menu** (generati da `src/shell.js`): header fisso con marchio e nome della pagina a sinistra, filtri a destra (periodo in Dashboard e Analisi; progetto solo in Analisi, filtra lato server). Sotto, menu a pillola centrato: la voce si ribalta al passaggio, quella attiva ha il cursore arancio.
-- **Periodo:** tab Oggi, 7/30/90 giorni, Tutto, Personalizzato. Vale per lo storico: settimana e sessione restano in tempo reale.
+- **Header unico** (generato da `src/shell.js`, uguale su ogni pagina): marchio, schede delle pagine (Dashboard, Analisi, Impostazioni; la attiva ha una sottolineatura arancio), poi a destra ciò che serve alla pagina: freschezza dei dati in Dashboard; filtro periodo e progetto in Analisi. Il nome della pagina è un `<h1>` solo per lettori di schermo. Nessun menu fluttuante.
+- **Dashboard, dall'alto:** striscia di sei widget di stato → Settimana e Sessione 5h (verdetto + grafico) → Quando iniziare → Ritmo di consumo (pannello secondario, più basso e in `--ink-2`). Lo storico per giorno vive in Analisi.
+- **Periodo:** tab Oggi, 7/30/90 giorni, Tutto, Personalizzato. Solo Analisi; settimana e sessione sono sempre in tempo reale.
 - **Sezioni:** bordo sottile neutro, angoli 14 px, niente card dentro le card. I KPI sono colonne separate da filetti. Note e consigli: testo con filetto sopra e icona in `--ink-2`, mai su fondo evidenziato.
-- **Analisi:** griglia a 3 colonne (2 sotto 1100 px, 1 sotto 700 px); riepilogo e tabelle a tutta larghezza (`.pan.full`), grafico su 2 colonne (`.pan.span2`). Titoli dei pannelli maiuscoli spaziati in `--ink-2`, preceduti da una barretta nel colore d'accento.
-- **Classifiche:** barre con gradiente azzurro-giallo-arancio (`--g1..g3`), valore in `--warn` monospace a destra, token in grigio.
-- **Controlli segmentati:** contenitore a bordo sottile, voce attiva arancio.
-- **Piede:** onda grigia e firma in fondo a ogni pagina.
+- **Analisi:** schede delle viste sotto l'header (Token, Sessioni, Tool e attività, Ottimizza), griglia a 3 colonne (2 sotto 1100 px, 1 sotto 700 px). Riepilogo a tutta larghezza; "Per giorno" su 2 colonne con a fianco Modello e Progetto impilati; le altre classifiche in una riga che riempie la larghezza (`.rkrow`). "Per giorno" ha quattro modi: Token, Costo, Punti settimanali, Token per punto (gli ultimi due spenti con un progetto selezionato o con meno di 3 giorni di misure).
+- **Impostazioni:** colonna di 720 px, righe etichetta | campo, un solo Salva.
+- **Piede:** onda grigia bassa e firma in fondo a ogni pagina.
+
+## Controlli: cinque livelli
+
+Ogni livello ha un solo aspetto, così si capisce cosa è cosa senza leggere. Definiti in `src/style.css`.
+
+1. **Azione primaria** `.btn`: arancio pieno, testo `--on-pen`. Una per vista (Salva). Le azioni secondarie sono `.btn.sec`, a contorno (Copia comando).
+2. **Pagine** `.tabs`: testo, attiva in `--ink` con sottolineatura arancio.
+3. **Filtri globali e scelte** `.seg`: contenitore a bordo sottile, voce attiva su `--rule-soft`. Mai arancio pieno. Vale anche per il tema.
+4. **Vista di un pannello** `.vtabs`: testo con sottolineatura (Oggi/Settimana, i quattro modi di Per giorno, le viste di Analisi).
+5. **Legenda attivabile** `.lg`: chip a contorno; spenta al 50% e barrata. Le voci non attivabili sono testo semplice.
+
+Il link è `--pen-ink` sottolineato. L'arancio pieno è solo l'azione primaria, il tratto arancio solo i dati reali.
+
+## Widget di stato (Dashboard)
+
+Sei widget in cima, ognuno risponde a una domanda: **Settimana** e **Sessione 5h** (quanto avanza, con il livello del marchio), **Ritmo adesso** (punti/h contro budget, freccia di tendenza, sparkline delle ultime 3 ore), **Finisce verso** (il primo limite che finisce prima del reset, oppure "In linea"), **Prossima mossa** (ping, reset o prossima finestra), **Token oggi** (barre degli ultimi 7 giorni, link ad Analisi).
+
+- Lo stato (`ok`/`warn`/`bad`) tinge fondo (7%), filetto sinistro e valore; è l'unico posto dove il fondo colorato è ammesso. Senza stato (Prossima mossa, Token oggi) il widget è neutro.
+- Gli stati usano gli stessi modelli dei verdetti sotto (`weekView`, `stateAt` in `src/app.js`): non si contraddicono mai.
+- Sotto 1280 px sono 3 per riga, sotto 700 px 2 e senza sparkline.
 
 ## Tipografia
 
@@ -50,7 +70,7 @@ Valori in testa a `src/style.css`, che fa fede. Scuro di default; "Come il siste
 
 Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; gli stessi come file in `brand/elementi/`. Ognuno ha un compito; solo il piede è decorazione.
 
-- **Livello** (`livello()`): accanto al verdetto di Settimana e Sessione il marchio si svuota con il consumo. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
+- **Livello** (`livello()`): nei widget Settimana e Sessione 5h il marchio si svuota con il consumo. Pieno = quanto avanza; lo stato colora solo il cursore. Senza dati è vuoto.
 - **Caricamento** (`caricamento()`): le barre del prompt si accendono in sequenza; fermo con `prefers-reduced-motion`.
 - **Tacche:** "Usato" è fatto di dieci barrette arrotondate. Stati e titoli dei pannelli usano barrette, non pallini.
 - **Grafico vuoto:** marchio in filigrana sopra il messaggio.
@@ -58,7 +78,7 @@ Forme in `src/shell.js` (`SEGNO`), stile in fondo a `src/style.css`; gli stessi 
 
 ## Stato e verdetti
 
-- **Verdetto prima dei numeri:** in Settimana e Sessione la prima riga risponde a "ci sto dentro?" (20 px, 650, colore di stato), sotto il motivo e l'azione da fare. La barra in alto ripete i due verdetti in breve e la prossima finestra.
+- **Verdetto prima dei numeri:** in Settimana e Sessione la prima riga risponde a "ci sto dentro?" (20 px, 650, colore di stato), sotto il motivo e l'azione da fare. I widget in cima ne sono la sintesi.
 - **Un solo modello di stato:** i ritmi della settimana si colorano con dove porterebbero al reset nelle ore di lavoro rimaste: fino a 100% `--ok`, fino a 110% `--warn`, oltre `--bad`. Due ritmi sulla stessa pagina non si contraddicono mai senza spiegarlo.
 - **In recupero:** se la media della settimana sfora ma al ritmo di oggi arrivi al reset in linea, il verdetto è `--warn` e dice "In recupero: al ritmo di oggi arrivi al reset con circa l'88%"; la data della media va nella riga sotto. La pagina non rimprovera chi sta già correggendo.
 - **Colore di stato** solo su ciò che risponde a "ci sto dentro?". Sopra il budget ma senza sforare è `--warn`.

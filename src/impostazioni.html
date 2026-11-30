@@ -10,45 +10,52 @@
 <style>
   /* Palette e base da style.css; qui solo ciò che è proprio della pagina impostazioni */
   body { accent-color: var(--pen); }
-  main { max-width: 640px; grid-template-columns: 1fr; }
-  h2 { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+  .stretta { grid-column: 1 / -1; width: 100%; max-width: 720px; margin: 0 auto; display: grid; gap: 24px; }
+  h2 { margin: 0 0 6px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
   section { padding: 18px 20px; }
-  form { display: grid; gap: 16px; } label { margin-right: 12px; white-space: nowrap; }
-  select, input[type=time] { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }
-  .hint { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
-  form button { font: inherit; font-weight: 600; padding: 6px 18px; border-radius: 6px; border: 1px solid var(--pen); background: var(--pen); color: var(--on-pen); cursor: pointer; }
-  form button:hover { filter: brightness(1.08); }
-  pre { margin: 10px 0 0; padding: 8px 10px; overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; }
+  .row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 6px 24px; align-items: start; padding: 14px 0; border-top: 1px solid var(--rule-soft); }
+  h2 + .row, h2 + form > .row:first-child { border-top: 0; }
+  .lab { font-weight: 600; } .lab .hint { font-weight: 400; }
+  .giorni { display: flex; flex-wrap: wrap; gap: 6px 10px; } .giorni label { margin: 0; } .seg { justify-self: start; } .giorni label, .fascia { white-space: nowrap; }
+  .fascia { margin-bottom: 8px; } .fascia:last-child { margin-bottom: 0; }
+  select, input[type=time] { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 4px 8px; }
+  .hint { font-size: 13px; color: var(--ink-2); margin: 2px 0 0; }
+  .act { display: flex; align-items: center; gap: 14px; padding-top: 14px; border-top: 1px solid var(--rule-soft); }
+  pre { margin: 10px 0 12px; padding: 10px 12px; overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
   code { font: 12px/1.5 ui-monospace, Consolas, monospace; }
   p { margin: 0; } p + p { margin-top: 8px; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <header><!-- Impostazioni --></header>
+  <div class="stretta">
   <section>
     <h2>Orario di lavoro</h2>
     <form id="cfg">
-      <div><div id="giorni"></div><p class="hint">Giorni in cui lavori: contano per budget e previsione settimanale.</p></div>
-      <div><div id="fasce"></div><p class="hint">Lascia vuota la seconda fascia se fai orario continuato.</p></div>
-      <div><label>Ping non prima delle <input type="time" name="ping_da"></label><p class="hint">L'orario più presto in cui accetti di far partire la prima finestra da 5h.</p></div>
-      <div><button>Salva</button> <span id="esito" role="status"></span></div>
+      <div class="row"><div class="lab">Giorni<p class="hint">Giorni in cui lavori: contano per budget e previsione settimanale.</p></div><div class="giorni" id="giorni"></div></div>
+      <div class="row"><div class="lab">Fasce orarie<p class="hint">Lascia vuota la seconda fascia se fai orario continuato.</p></div><div id="fasce"></div></div>
+      <div class="row"><div class="lab"><label for="ping_da">Ping non prima delle</label><p class="hint">L'orario più presto in cui accetti di far partire la prima finestra da 5h.</p></div><div><input type="time" id="ping_da" name="ping_da"></div></div>
+      <div class="act"><button class="btn">Salva</button><span id="esito" role="status"></span></div>
     </form>
   </section>
   <section>
     <h2>Aspetto</h2>
-    <div class="seg" id="tema" role="group" aria-label="Tema"><button type="button" value="auto">Come il sistema</button><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></div>
+    <div class="row"><div class="lab">Tema</div><div class="seg" id="tema" role="group" aria-label="Tema"><button type="button" value="auto">Come il sistema</button><button type="button" value="chiaro">Chiaro</button><button type="button" value="scuro">Scuro</button></div></div>
   </section>
   <section id="ping">
     <h2>Ping automatico</h2>
     <p>Fa partire la prima finestra da 5h all'orario consigliato, nei giorni di lavoro. Usa l'Utilità di pianificazione di Windows: il PC deve essere acceso. Incolla il comando in un terminale:</p>
     <pre><code id="cmd">Caricamento…</code></pre>
-    <p class="hint">L'orario segue il piano di oggi: se cambi fasce o giorni, ricrea l'attività.</p>
+    <div class="act" style="border:0;padding:0"><button type="button" class="btn sec" id="copia">Copia comando</button><span id="copiato" role="status"></span></div>
+    <p class="hint" style="margin-top:12px">L'orario segue il piano di oggi: se cambi fasce o giorni, ricrea l'attività.</p>
   </section>
   <section>
     <h2>Dati</h2>
     <p>I token sono letti dalle trascrizioni di Claude Code e salvati per giorno in <code>data/</code>: restano anche quando Claude Code cancella le trascrizioni.</p>
   </section>
+  </div>
 </main>
 <script src="/shell.js"></script>
 <script>
@@ -61,9 +68,14 @@ const f = document.getElementById("cfg"), esito = document.getElementById("esito
 fetch("/api").then(r => r.json()).then(({ config: cfg, piano }) => {
   document.getElementById("cmd").textContent = `schtasks /create /tn ClaudePing /sc weekly /d ${cfg.giorni.map(g => SCHT[g]).join(",")} /st ${piano.ping} /tr "claude -p ciao"`;
   document.getElementById("giorni").innerHTML = GG.map((g, i) => `<label><input type="checkbox" name="g" value="${i}" ${cfg.giorni.includes(i) ? "checked" : ""}> ${g}</label>`).join("");
-  document.getElementById("fasce").innerHTML = [0, 1].map(i => `<div>Fascia ${i + 1}: <input type="time" name="s${i}" value="${cfg.fasce[i]?.[0] ?? ""}"> – <input type="time" name="e${i}" value="${cfg.fasce[i]?.[1] ?? ""}"></div>`).join("");
+  document.getElementById("fasce").innerHTML = [0, 1].map(i => `<div class="fascia">Fascia ${i + 1}: <input type="time" name="s${i}" aria-label="Fascia ${i + 1}, inizio" value="${cfg.fasce[i]?.[0] ?? ""}"> – <input type="time" name="e${i}" aria-label="Fascia ${i + 1}, fine" value="${cfg.fasce[i]?.[1] ?? ""}"></div>`).join("");
   f.ping_da.value = cfg.ping_da;
 });
+
+document.getElementById("copia").onclick = async () => {
+  const ok = await navigator.clipboard.writeText(document.getElementById("cmd").textContent).then(() => true, () => false);
+  document.getElementById("copiato").textContent = ok ? "Copiato." : "Non riesco a copiare: seleziona il comando a mano.";
+};
 
 f.onsubmit = async ev => {
   ev.preventDefault();
