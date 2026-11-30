@@ -16,11 +16,12 @@ const L = 44, R = 12, TOP = 14, B = 24, MINH = 230;
 // primo disegno, misura quanto occupano legenda e margini, poi ridisegna correggendo l'altezza.
 function fitted(el, draw) {
   const avail = el._avail || 0;
-  el._h = Math.max(MINH, avail - 34); draw();
+  const mh = +el.dataset.minh || MINH;
+  el._h = Math.max(mh, avail - 34); draw();
   const top = el.getBoundingClientRect().top;
   const used = Math.max(...[...el.children].map(c => c.getBoundingClientRect().bottom)) - top;
   const h = el._h - (used - avail);
-  if (avail && Math.abs(used - avail) > 1 && h >= MINH) { el._h = h; draw(); }
+  if (avail && Math.abs(used - avail) > 1 && h >= mh) { el._h = h; draw(); }
 }
 // Larghezza del viewBox = larghezza reale del contenitore: il testo resta a 11px a ogni dimensione.
 const width = el => Math.max(320, el.clientWidth);
@@ -327,3 +328,15 @@ function montaFiltro(onChange) {
   el.querySelectorAll("input").forEach(i => i.onchange = () => { const da = $("f-da").value, a = $("f-a").value; if (da && a) salva({ tipo: "custom", da, a }); });
 }
 
+
+// Token per punto del limite settimanale: media pesata sui giorni con entrambe le misure;
+// senza giorni misurati, ripiego sulla settimana in corso. d = risposta di /api (già filtrata per periodo).
+function tokPerPoint(d) {
+  const tok = Object.fromEntries((d.token?.giornaliero || []).map(r => [r.data, r.totale]));
+  const days = (d.giornaliero || []).filter(r => r.punti > 0 && tok[r.data]);
+  const rows = days.map(r => ({ data: r.data, v: tok[r.data] / r.punti, tip: `<br><span class='q'>${tk(tok[r.data])} token su ${f1(r.punti)} punti</span>` }));
+  const sumP = days.reduce((a, r) => a + r.punti, 0), sumT = days.reduce((a, r) => a + tok[r.data], 0);
+  const w = d.settimana, ts = d.token?.settimana;
+  const avg = sumP ? sumT / sumP : w?.pct && ts ? ts.totale / w.pct : null;
+  return { avg, rows, basis: sumP ? `${rows.length} ${rows.length === 1 ? "giorno misurato" : "giorni misurati"}` : "stima sulla settimana in corso" };
+}
