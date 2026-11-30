@@ -80,6 +80,9 @@ function tokPerPoint(d) {
 }
 
 function history(d) {
+  // il filtro date globale vale per lo storico: settimana e sessione restano in tempo reale
+  const f = filtro(), inF = r => dentro(f, r.data);
+  d = { ...d, giornaliero: (d.giornaliero || []).filter(inF), token: { ...d.token, giornaliero: (d.token?.giornaliero || []).filter(inF) } };
   const el = $("ch-days"), tpp = tokPerPoint(d), nPunti = (d.giornaliero || []).length;
   const few = { punti: nPunti, ratio: tpp.rows.length };
   document.querySelectorAll("[data-mode]").forEach(b => {
@@ -105,8 +108,8 @@ function history(d) {
       parts: TOK_PARTS.map(([c, , k]) => ({ c, v: r[k] || 0 })),
       tip: TOK_PARTS.slice().reverse().map(([c, name, k]) => `<br><i class='sw sq ${c}'></i>${name} <b>${tk(r[k] || 0)}</b>`).join("") + `<br><span class='q'>Clic per il dettaglio</span>`,
       detail: tokDetail(r, pts[r.data]) }));
-    $("hist-msg").textContent = rows.length ? `Token per giorno, ultimi ${rows.length} giorni.` : "";
-    return rows.length ? bars(el, rows, tk, "token", "Token per giorno") : el.textContent = "Nessuna trascrizione trovata.";
+    $("hist-msg").textContent = rows.length ? `Token per giorno, ${filtroLabel(f)}: ${rows.length} ${rows.length === 1 ? "giorno" : "giorni"} con trascrizioni.` : "";
+    return rows.length ? bars(el, rows, tk, "token", "Token per giorno") : el.textContent = "Nessuna trascrizione nel periodo.";
   }
   const rows = (d.giornaliero || []).map(r => ({ data: r.data, v: r.punti }));
   $("hist-msg").textContent = "Punti del limite settimanale consumati ogni giorno.";
@@ -309,5 +312,6 @@ async function load() {
   } catch { $("fresh").innerHTML = `<span class="bad">Server non raggiungibile: avvia avvia.bat.</span>`; }
 }
 addEventListener("resize", () => { if (last) { timeline(last.config, last.piano, last.finestre_oggi || []); charts(last); } });
+montaFiltro(() => { if (last) charts(last); });
 load();
 setInterval(load, 60000);

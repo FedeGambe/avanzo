@@ -206,3 +206,8 @@ dialog.larga table.t { font-size: 13px; }
 .ott .gain { font-weight: 650; color: var(--ink); } .ott .gain:empty { display: none; }
 .voci { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); } .voci small { margin-left: 6px; }
 .q { color: var(--ink-2); font-size: 13px; }
+
+/* Filtro date globale (Dashboard e Analisi) */
+.filtro { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.filtro label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.filtro input[type=date] { font: inherit; font-size: 13px; color: var(--ink); background: var(--page); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 6px; }

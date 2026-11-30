@@ -292,3 +292,38 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 // KPI a colonna: etichetta, valore grande, riga sotto.
 const kpi = (key, lab, v, unit, sub, extra = "", cls = "", tipHtml = "") =>
   `<div class="kpi"${tipHtml ? ` tabindex="0" data-k="kpi:${key}" data-tip="${tipHtml}"` : ""}><dt>${lab}</dt><dd><div class="v ${cls}">${v}${unit ? `<small>${unit}</small>` : ""}</div>${extra}<div class="s">${sub}</div></dd></div>`;
+
+// Filtro date globale, uguale su Dashboard e Analisi: la scelta sta in localStorage, quindi vale in entrambe le pagine.
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const PRESET = [["oggi", "Oggi"], ["7", "7 giorni"], ["30", "30 giorni"], ["90", "90 giorni"], ["tutto", "Tutto"], ["custom", "Personalizzato"]];
+const DATA_OK = /^\d{4}-\d\d-\d\d$/;
+// {tipo, da, a} con date YYYY-MM-DD in ora locale (null/null = tutto lo storico).
+function filtro() {
+  let f; try { f = JSON.parse(localStorage.filtroDate); } catch { /* scelta mai fatta o illeggibile */ }
+  if (f?.tipo === "tutto") return { tipo: "tutto", da: null, a: null };
+  if (f?.tipo === "custom" && DATA_OK.test(f.da) && DATA_OK.test(f.a)) return { tipo: "custom", da: f.da <= f.a ? f.da : f.a, a: f.da <= f.a ? f.a : f.da };
+  const n = f?.tipo === "oggi" ? 1 : ["7", "30", "90"].includes(f?.tipo) ? +f.tipo : 30; // ponytail: default 30 giorni
+  const d0 = new Date(); d0.setDate(d0.getDate() - (n - 1));
+  return { tipo: n === 1 ? "oggi" : String(n), da: ymd(d0), a: ymd(new Date()) };
+}
+const giorniDi = f => f.da ? Math.round((new Date(f.a + "T12:00") - new Date(f.da + "T12:00")) / 864e5) + 1 : 0;
+const dentro = (f, data) => (!f.da || data >= f.da) && (!f.a || data <= f.a);
+function filtroLabel(f) {
+  const d = s => new Date(s + "T12:00").toLocaleDateString("it", { day: "numeric", month: "short" });
+  return f.tipo === "tutto" ? "tutto lo storico" : f.tipo === "oggi" ? "oggi" : f.tipo === "custom" ? (f.da === f.a ? d(f.da) : `dal ${d(f.da)} al ${d(f.a)}`) : `ultimi ${f.tipo} giorni`;
+}
+// Disegna il filtro dentro #filtro; onChange parte a ogni scelta.
+function montaFiltro(onChange) {
+  const el = $("filtro"), f = filtro(), oggi = ymd(new Date());
+  const salva = o => { localStorage.filtroDate = JSON.stringify(o); keepFocus(() => montaFiltro(onChange)); onChange(); };
+  el.innerHTML = `<div class="seg" role="group" aria-label="Periodo">${PRESET.map(([k, n]) => `<button type="button" data-f="${k}" data-k="f:${k}" aria-pressed="${k === f.tipo}">${n}</button>`).join("")}</div>`
+    + (f.tipo === "custom" ? `<label>Dal <input type="date" id="f-da" data-k="f:da" value="${f.da}" max="${oggi}"></label><label>al <input type="date" id="f-a" data-k="f:a" value="${f.a}" max="${oggi}"></label>` : "")
+    + `<span class="meta">${filtroLabel(f)}</span>`;
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+    if (b.dataset.f !== "custom") return salva({ tipo: b.dataset.f });
+    const d0 = new Date(); d0.setDate(d0.getDate() - 6); // primo clic: ultima settimana, da aggiustare
+    salva(f.tipo === "custom" ? f : { tipo: "custom", da: ymd(d0), a: oggi });
+  });
+  el.querySelectorAll("input").forEach(i => i.onchange = () => { const da = $("f-da").value, a = $("f-a").value; if (da && a) salva({ tipo: "custom", da, a }); });
+}
+

@@ -1,32 +1,28 @@
 // Pagina Analisi: quattro viste (token, sessioni, tool e attività, ottimizza) su un periodo comune.
-// Vista e periodo stanno nell'indirizzo (#token/30), così il ricarica e il collegamento funzionano.
+// La vista sta nell'indirizzo (#token); il periodo è il filtro date globale (grafici.js), uguale alla dashboard.
 const VISTE = { token: "Token", sessioni: "Sessioni", tool: "Tool e attività", ottimizza: "Ottimizza" };
-const PERIODI = [[7, "7 giorni"], [30, "30 giorni"], [90, "90 giorni"], [0, "Tutto"]];
-let vista = "token", periodo = 30, dati = null, modo = "token";
+let vista = "token", dati = null, modo = "token";
 
 const usd = v => v == null ? "–" : "$" + (+v).toLocaleString("it", { maximumFractionDigits: v < 10 ? 2 : 0 });
 const quando = ts => new Date(ts * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const durata = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`;
-const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const COSTI = "Costi stimati a prezzi API pubblici: con un abbonamento non sono ciò che paghi, servono a confrontare.";
 
 function leggiIndirizzo() {
-  const [v, p] = location.hash.slice(1).split("/");
+  const v = location.hash.slice(1).split("/")[0];
   if (VISTE[v]) vista = v;
-  if (PERIODI.some(x => x[0] === +p)) periodo = +p;
 }
-function scriviIndirizzo() { history.replaceState(null, "", `#${vista}/${periodo}`); }
+function scriviIndirizzo() { history.replaceState(null, "", `#${vista}`); }
 
 function comandi() {
   $("viste").innerHTML = Object.entries(VISTE).map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === vista}">${n}</button>`).join("");
-  $("periodi").innerHTML = PERIODI.map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${k === periodo}">${n}</button>`).join("");
   document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { vista = b.dataset.v; scriviIndirizzo(); comandi(); load(); });
-  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { periodo = +b.dataset.p; scriviIndirizzo(); comandi(); load(); });
 }
 
 async function load() {
   const q = new URLSearchParams({ vista });
-  if (periodo) { const a = new Date(), da = new Date(); da.setDate(a.getDate() - (periodo - 1)); q.set("da", ymd(da)); q.set("a", ymd(a)); }
+  const f = filtro();
+  if (f.da) { q.set("da", f.da); q.set("a", f.a); }
   const mio = ++load.n; // se cambi vista mentre carica, vale l'ultima richiesta
   try {
     const r = await fetch("/api/analisi?" + q);
@@ -82,7 +78,7 @@ function giorniPieni(g) {
 function vToken(d) {
   const r = d.riepilogo, p = d.precedente;
   // il confronto vale solo se il periodo prima ha dati per almeno metà dei suoi giorni (le trascrizioni vecchie vengono cancellate)
-  const ok = p && periodo && p.giorni >= periodo / 2;
+  const ok = p && p.giorni >= giorniDi(filtro()) / 2;
   const delta = (a, b) => ok && b ? ` · ${a >= b ? "+" : "−"}${Math.round(Math.abs(a - b) / b * 100)}% sul periodo prima` : "";
   const kpis = [
     kpi("costo", "Costo stimato", usd(r.costo), "", `a prezzi API${delta(r.costo, p?.costo)}`),
@@ -191,5 +187,5 @@ function vOttimizza(d) {
 
 const RENDER = { token: vToken, sessioni: vSessioni, tool: vTool, ottimizza: vOttimizza };
 addEventListener("hashchange", () => { leggiIndirizzo(); comandi(); load(); }); // indietro/avanti e collegamenti diretti
-leggiIndirizzo(); comandi(); load();
+leggiIndirizzo(); comandi(); montaFiltro(load); load();
 setInterval(() => { if (!$("dlg").open && !document.hidden) load(); }, 120000);
