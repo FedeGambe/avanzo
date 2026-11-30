@@ -87,27 +87,29 @@ function drawCharts(d) {
     lines($("ch-week"), {
       x0, x1, fmt: t => new Date(t).toLocaleString("it", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
       ticks: mids.map(t => t + 432e5).filter(t => t > x0 && t < x1).map(t => [t, day(t)]),
-      days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), strip: true, gaps: dataGaps(st, w.reset),
+      days: mids.filter(t => t > x0 && t < x1), bands: workBands(cfg, x0, x1), strip: true, gaps: dataGaps(st, w.reset), // buchi: solo campitura a righe, la linea li attraversa
       marks: w.esaurito_il ? [{ t: T(w.esaurito_il), v: 100, cls: weekView(w).cls, label: `${weekView(w).recover ? "con la media della settimana: " : ""}finisce verso ${versoGiorno(w.esaurito_il)}` }] : [],
       label: `Settimana: usato ${pc(w.pct)}, ${w.esaurito_il ? `a questo ritmo finisce verso ${versoGiorno(w.esaurito_il)}` : `al reset circa ${Math.round(w.previsto_al_reset)}%`}`,
       series: [
         { cls: "budget", name: "budget fino al reset", pts: w.curva.map(c => [T(c[0]), c[2]]), fmt: v => `circa ${Math.round(v)}%` },
         { cls: "proiez", name: "proiezione", pts: w.curva.map(c => [T(c[0]), c[1]]), fmt: v => `circa ${Math.round(v)}%` },
-        { cls: "reale", name: "reale", pts: wLine, dots: reale, gappy: true },
+        { cls: "reale", name: "reale", pts: wLine, dots: reale, smooth: true }, // linea continua e smussata su tutti i punti, senza buchi
       ],
     });
   }
   if (s) {
     const x1 = T(s.reset), x0 = x1 - 5 * 36e5;
     const reale = st.filter(r => r.kind === "five_hour" && same(r, s.reset)).map(r => [T(r.t), r.pct]);
-    const now = Date.now(), lastPt = [now, reale.at(-1)?.[1] ?? s.pct]; // la proiezione parte da adesso, non dall'ultimo dato
+    const now = Date.now(), lastPt = [now, reale.at(-1)?.[1] ?? s.pct];
+    // la proiezione parte da adesso al valore attuale e si ferma dove tocca il 100%: oltre il tetto la retta non esiste
+    const proj = [[now, s.pct], s.esaurito_il ? [T(s.esaurito_il), 100] : [x1, s.al_reset]];
     lines($("ch-sess"), {
       x0, x1, fmt: hhmm, bands: workBands(cfg, x0, x1), strip: true,
       ticks: Array.from({ length: 6 }, (_, i) => x0 + i * 36e5).map(t => [t, hhmm(t)]),
       marks: s.esaurito_il ? [{ t: T(s.esaurito_il), v: 100, cls: "bad", label: `finisce verso le ${verso(s.esaurito_il)}` }] : [],
       label: `Sessione 5h: usato ${pc(s.pct)}, ${s.esaurito_il ? `a questo ritmo finisce verso le ${verso(s.esaurito_il)}` : `al reset circa ${Math.round(s.al_reset)}%`}`,
       series: [
-        { cls: "proiez", name: "proiezione", pts: [lastPt, [x1, s.al_reset]], fmt: v => `circa ${Math.round(v)}%` },
+        { cls: "proiez", name: "proiezione", pts: proj, fmt: v => `circa ${Math.round(v)}%` },
         { cls: "reale", name: "reale", pts: reale.length ? [...reale, lastPt] : reale, dots: reale, gappy: true },
       ],
     });
