@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS chiamate(
 CREATE INDEX IF NOT EXISTS i_ch_ts ON chiamate(ts);
 CREATE INDEX IF NOT EXISTS i_ch_ses ON chiamate(sessione);
 CREATE TABLE IF NOT EXISTS tool(
-  tool_use_id TEXT PRIMARY KEY, ts REAL, sessione TEXT, turno TEXT, nome TEXT, file_path TEXT,
+  tool_use_id TEXT PRIMARY KEY, ts REAL, sessione TEXT, turno TEXT, nome TEXT, file_path TEXT, cmd TEXT,
   chars INT DEFAULT 0, errore INT DEFAULT 0);
 CREATE INDEX IF NOT EXISTS i_tool_ts ON tool(ts);
 CREATE INDEX IF NOT EXISTS i_tool_turno ON tool(turno);
@@ -110,8 +110,9 @@ def _leggi(cx: sqlite3.Connection, righe, cartella: str, turno_di: dict) -> None
             for p in content:
                 if isinstance(p, dict) and p.get("type") == "tool_use":
                     inp = p.get("input") if isinstance(p.get("input"), dict) else {}
-                    cx.execute("INSERT OR IGNORE INTO tool(tool_use_id, ts, sessione, turno, nome, file_path) VALUES(?,?,?,?,?,?)",
-                               (p.get("id"), ts, ses, turno_di[ses], p.get("name") or "?", inp.get("file_path")))
+                    cx.execute("INSERT OR IGNORE INTO tool(tool_use_id, ts, sessione, turno, nome, file_path, cmd) VALUES(?,?,?,?,?,?,?)",
+                               (p.get("id"), ts, ses, turno_di[ses], p.get("name") or "?", inp.get("file_path"),
+                                str(inp.get("command") or "")[:300] or None))
         u = m.get("usage")
         if not u or m.get("model") == "<synthetic>":
             continue
