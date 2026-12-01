@@ -5,23 +5,69 @@
   "version": "0.3.0",
   "publisher": "fedegambe",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/FedeGambe/avanzo.git" },
-  "engines": { "vscode": "^1.82.0" },
-  "categories": ["Other"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FedeGambe/avanzo.git"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./dist/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "avanzo.open", "title": "Avanzo: Open dashboard" },
-      { "command": "avanzo.refresh", "title": "Avanzo: Refresh" }
+      {
+        "command": "avanzo.open",
+        "title": "Avanzo: Open dashboard"
+      },
+      {
+        "command": "avanzo.refresh",
+        "title": "Avanzo: Refresh"
+      }
     ],
     "configuration": {
       "title": "Avanzo",
       "properties": {
-        "avanzo.port": { "type": "number", "default": 8766, "description": "Port of the local Avanzo server (127.0.0.1)." },
-        "avanzo.nodePath": { "type": "string", "default": "", "description": "Node 22.13+ executable. Empty: the editor's own Node if recent enough, else `node` from PATH." },
-        "avanzo.refreshSeconds": { "type": "number", "default": 30, "minimum": 10, "description": "How often the status bar refreshes." }
+        "avanzo.port": {
+          "type": "number",
+          "default": 8766,
+          "description": "Port of the local Avanzo server (127.0.0.1)."
+        },
+        "avanzo.nodePath": {
+          "type": "string",
+          "default": "",
+          "description": "Node 22.13+ executable. Empty: the editor's own Node if recent enough, else `node` from PATH."
+        },
+        "avanzo.refreshSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 10,
+          "description": "How often the status bar refreshes."
+        }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "avanzo",
+          "title": "Avanzo",
+          "icon": "media/avanzo-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "avanzo": [
+        {
+          "type": "webview",
+          "id": "avanzo.view",
+          "name": "Dashboard"
+        }
+      ]
     }
   },
   "scripts": {

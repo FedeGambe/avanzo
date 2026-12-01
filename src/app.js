@@ -208,7 +208,10 @@ function widgets(d) {
   out.push(wd(t("w.tokens"), `<span>${tok.oggi ? tk(tok.oggi.totale) : "–"}</span>`,
     `${tok.settimana ? t("w.sincereset", { v: tk(tok.settimana.totale) }) : ""}<a href="/analisi#token" data-k="wd:analisi">${t("nav.analisi")}</a>`, barSpark((tok.giornaliero || []).slice(-7).map(r => r.totale))));
   $("widgets").innerHTML = out.join("");
+  tacche();
 }
+// Le tacche del consumo restano della stessa misura (~16px): più il riquadro è largo, più tacche ci sono.
+const tacche = () => document.querySelectorAll(".meter").forEach(m => m.style.setProperty("--n", Math.max(8, Math.round(m.clientWidth / 16))));
 // Verdetto in due righe: la prima risponde a "ci sto dentro?", la seconda dice cosa fare.
 // L'icona del livello sta davanti alla prima riga; livello() la riempie dopo che il testo è stato scritto.
 const verdict = (cls, head, rest, id) => `<b class="${cls}"><span class="livello" id="${id}"></span>${head}</b>${rest}`;
@@ -282,6 +285,6 @@ async function load() {
     render(last = d);
   } catch { $("fresh").innerHTML = `<span class="bad">${t("err.server")}</span>`; }
 }
-addEventListener("resize", () => { if (last) { timeline(last.config, last.piano, last.finestre_oggi || []); charts(last); } });
+addEventListener("resize", () => { tacche(); if (last) { timeline(last.config, last.piano, last.finestre_oggi || []); charts(last); } });
 load();
 setInterval(load, 60000);

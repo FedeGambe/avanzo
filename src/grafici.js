@@ -311,7 +311,8 @@ const kpi = (key, lab, v, unit, sub, extra = "", cls = "", tipHtml = "") =>
 
 // Filtro date globale, uguale su Dashboard e Analisi: la scelta sta in localStorage, quindi vale in entrambe le pagine.
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const PRESET = [["oggi", t("per.today.b")], ["7", t("pre.d", { n: 7 })], ["30", t("pre.d", { n: 30 })], ["90", t("pre.d", { n: 90 })], ["tutto", t("pre.all")], ["custom", t("pre.custom")]];
+const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const PRESET = [["oggi", t("per.today.b")], ["7", "7D"], ["30", "1M"], ["90", "3M"], ["tutto", "ALL"], ["custom", CAL]];
 const DATA_OK = /^\d{4}-\d\d-\d\d$/;
 // {tipo, da, a} con date YYYY-MM-DD in ora locale (null/null = tutto lo storico).
 function filtro() {
@@ -332,7 +333,7 @@ function filtroLabel(f) {
 function montaFiltro(onChange) {
   const el = $("filtro"), f = filtro(), oggi = ymd(new Date());
   const salva = o => { localStorage.filtroDate = JSON.stringify(o); keepFocus(() => montaFiltro(onChange)); onChange(); };
-  el.innerHTML = `<div class="seg" role="group" aria-label="${t("period.aria")}">${PRESET.map(([k, n]) => `<button type="button" data-f="${k}" data-k="f:${k}" aria-pressed="${k === f.tipo}">${n}</button>`).join("")}</div>`
+  el.innerHTML = `<div class="seg" role="group" aria-label="${t("period.aria")}">${PRESET.map(([k, n]) => `<button type="button" data-f="${k}" data-k="f:${k}" aria-pressed="${k === f.tipo}"${k === "custom" ? ` aria-label="${t("pre.custom")}" data-tip="${t("pre.custom")}"` : ""}>${n}</button>`).join("")}</div>`
     + (f.tipo === "custom" ? `<label>${t("fl.from")} <input type="date" id="f-da" data-k="f:da" value="${f.da}" max="${oggi}"></label><label>${t("fl.to")} <input type="date" id="f-a" data-k="f:a" value="${f.a}" max="${oggi}"></label>` : "")
     + `<span class="meta">${filtroLabel(f)}</span>`;
   el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {

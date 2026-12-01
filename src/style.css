@@ -2,7 +2,7 @@
    --pen è per le forme (3:1), --pen-ink per il testo (4.5:1). Contrasti verificati da tests/contrasti.py. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f4f4f5, #0f0f10); --page: light-dark(#ffffff, #1a1a1b); --rule: light-dark(#d8d8dc, #2f2f31); --rule-soft: light-dark(#e8e8eb, #343436);
+  --paper: light-dark(#ffffff, #1a1a1b); --page: light-dark(#e9e9ed, #252527); --rule: light-dark(#d8d8dc, #2f2f31); --rule-soft: light-dark(#e8e8eb, #343436);
   --ink: light-dark(#121214, #f4f4f5); --ink-2: light-dark(#5a5a60, #a1a1a6);
   --pen: light-dark(#e8590c, #ff6a1f); --pen-ink: light-dark(#b34100, #ff6a1f); --on-pen: light-dark(#121214, #0f0f10); --pencil: light-dark(#8a8a93, #71717a);
   --hl: light-dark(rgb(255 218 68 / .38), rgb(255 218 68 / .13)); --hl-strong: light-dark(rgb(255 218 68 / .8), rgb(255 218 68 / .34));
@@ -26,12 +26,14 @@ body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: 
 :focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 3px; }
 a { color: var(--pen-ink); text-underline-offset: 3px; }
 
-main { max-width: 1480px; margin: 0 auto; padding: 32px 56px 64px; display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); }
+/* due grafici per riga già da ~760px (editor con pannelli aperti); una colonna solo sotto */
+main { max-width: 1480px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 56px) 64px; display: grid; gap: 28px clamp(20px, 2.5vw, 32px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { main { grid-template-columns: 1fr; } }
 /* Header unico: marchio, pagine (livello 2) e, a destra, freschezza dei dati e filtri globali. Sfondo pieno, il contenuto scorre sotto. */
-header { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 0 28px; position: sticky; top: 0; z-index: 20; margin: -32px -24px 0; padding: 0 24px; min-height: 52px; background: var(--page); color: var(--ink); border-bottom: 1px solid var(--rule); box-shadow: 0 0 0 100vmax var(--page); clip-path: inset(0 -100vmax); }
+header { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 0 28px; position: sticky; top: 0; z-index: 20; margin: -32px -24px 0; padding: 0 24px; min-height: 52px; color-scheme: dark; background: #17171a; color: var(--ink); border-bottom: 1px solid #2f2f31; box-shadow: 0 0 0 100vmax #17171a; clip-path: inset(0 -100vmax); }
 header .brand { display: flex; align-items: center; padding: 8px 0; }
 header .brand img { display: block; height: 28px; width: auto; }
-header .brand .pos { display: none; } :root[data-scuro=false] header .brand .pos { display: block; } :root[data-scuro=false] header .brand .neg { display: none; }
+header .brand .pos { display: none; }
 header .ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-left: auto; padding: 8px 0; }
 header .filtro .meta { display: none; }
 .fresh { font-size: 13px; color: var(--ink-2); text-align: right; }
@@ -66,8 +68,8 @@ h2 { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -.01em; displ
 .kpi .v { font-size: 20px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; }
 .kpi .v small { font-size: 12.5px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; margin-left: 2px; }
 .kpi .s { font-size: 12.5px; color: var(--ink-2); }
-/* dieci tacche arrotondate, come le barre del marchio */
-.meter { height: 7px; background: var(--rule); margin: 5px 0 2px; overflow: hidden; -webkit-mask: var(--tacca) 0 0 / 10% 100%; mask: var(--tacca) 0 0 / 10% 100%; }
+/* tacche arrotondate, come le barre del marchio: la dimensione resta fissa, cresce il numero (--n lo calcola tacche() in app.js) */
+.meter { height: 7px; background: var(--rule); margin: 5px 0 2px; overflow: hidden; -webkit-mask: var(--tacca) 0 0 / calc(100% / var(--n, 10)) 100%; mask: var(--tacca) 0 0 / calc(100% / var(--n, 10)) 100%; }
 .meter i { display: block; height: 100%; background: var(--pen); border-radius: 3px; }
 .meter.warn i { background: var(--warn); } .meter.bad i { background: var(--bad); }
 
@@ -192,11 +194,17 @@ section:has(.chart) { display: flex; flex-direction: column; }
 @media (max-width: 620px) {
   main { grid-template-columns: 1fr; padding: 20px 16px 40px; }
   header { margin: -20px -12px 0; padding: 0 12px; }
-  .tabs { order: 3; width: 100%; } .tabs a { padding: 0 10px; min-height: 40px; }
-  header .ctl { margin-left: 0; width: 100%; padding-top: 0; }
+  header .ctl { margin-left: auto; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
   .kpi:nth-child(3) { padding-left: 0; border-left: 0; }
 }
+
+/* header su una riga anche stretto: pagine solo icone, filtri compatti */
+@media (max-width: 900px) {
+  header { gap: 0 8px; } .tabs { gap: 0; } .tabs a { padding: 0 9px; } .tabs a span { display: none; }
+  header .ctl { flex-wrap: nowrap; gap: 8px; } .ctl select { max-width: 120px; } .seg button { padding: 5px 8px; }
+}
+@media (max-width: 560px) { header { flex-wrap: wrap; } header .ctl { width: 100%; padding-top: 0; overflow-x: auto; } }
 
 /* Analisi: viste, classifiche, tabelle ordinabili, suggerimenti */
 .vista { display: contents; }
@@ -277,16 +285,17 @@ section.pan { border-radius: 14px; padding: 16px 20px 14px; box-shadow: none; }
 /* piede a onda */
 body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
 main { width: 100%; }
-.piede { margin-top: auto; flex: none; background: var(--page); }
+.piede { margin-top: auto; flex: none; background: var(--paper); }
 .piede svg { display: block; width: 100%; height: 48px; }
-.piede .o1 { fill: var(--rule-soft); opacity: .55; } .piede .o2 { fill: var(--page); }
-.piede p { margin: 0; padding: 4px 0 14px; display: flex; justify-content: center; align-items: baseline; font: 700 16px/1.2 "Baloo 2", system-ui, sans-serif; color: var(--ink); }
+.piede .o1 { fill: light-dark(#f1f1f4, #333336); } .piede .o2 { fill: var(--page); }
+.piede p { background: var(--page); margin: 0; padding: 4px 0 14px; display: flex; justify-content: center; align-items: baseline; font: 700 16px/1.2 "Baloo 2", system-ui, sans-serif; color: var(--ink); }
 .piede i { width: 5px; height: 5px; border-radius: 50%; background: var(--pen); margin-left: 2px; }
 .piede span { margin-left: 12px; font: 13px system-ui, sans-serif; color: var(--ink-2); }
 /* Widget di stato (Dashboard, in cima): la risposta in due secondi. Neutri; lo stato sta solo nelle tacche dell'uso. */
 .widgets { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 1280px) { .widgets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .spark { display: none; } .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wd.due { grid-column: 1 / -1; } }
+/* stretto (due file): solo i 4 widget singoli, "finisce verso/prossimo" è già nel consumo */
+@media (max-width: 1280px) { .widgets { grid-template-columns: repeat(4, minmax(0, 1fr)); } .wd.due { display: none; } }
+@media (max-width: 760px) { .spark { display: none; } .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .wd { position: relative; display: grid; align-content: start; gap: 3px; min-width: 0; padding: 12px 14px; background: var(--page); border: 1px solid var(--rule); border-radius: 12px; }
 .wd.due { grid-column: span 2; grid-template-columns: 1fr 1fr; gap: 3px 0; }
 .wd .mezzo { display: grid; align-content: start; gap: 3px; min-width: 0; } .wd .mezzo + .mezzo { border-left: 1px solid var(--rule-soft); padding-left: 16px; margin-left: 16px; }
