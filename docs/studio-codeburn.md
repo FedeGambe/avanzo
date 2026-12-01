@@ -6,7 +6,32 @@ Repo: https://github.com/getagentseal/codeburn
 ## Stato dello studio
 
 Letti: README root, `vscode/README.md`, `vscode/package.json`, `vscode/src/{extension,runtime,host,webviewHtml}.ts`, `vscode/scripts/stage-cli.mjs`, `vscode/esbuild.mjs`.
-**Non letti ancora**: `src/parser.ts`, `src/providers/*.ts` (es. `claude.ts`, `types.ts`), `src/serve.ts` (protocollo stdio), `src/dashboard.tsx` (TUI Ink), `app/electron/cli.ts`, `app/electron/bridge-handlers.ts`, `app/renderer/vscode/*`.
+Letti parzialmente (primi ~9KB): `src/serve.ts`, `src/dashboard.tsx`, `src/providers/types.ts`, `src/providers/claude.ts`.
+**Non letti ancora**: `src/parser.ts`, `app/electron/cli.ts`, `app/electron/bridge-handlers.ts`, `app/renderer/vscode/*`, resto di `serve.ts` (dispatch richieste) e `claude.ts` (parser JSONL).
+
+## Dettagli letti da codice
+
+**`serve.ts` (server residente stdio)**
+- Una richiesta JSON per riga `{id, args}`, risposta `{id, ok, output}` = stdout del comando. Motivo: ogni spawn del CLI paga secondi parsando una cache sessioni da 100MB+; residente, la memoria resta calda (una `stat()` rivalida la cache).
+- Allowlist **solo lettura**: comandi fuori lista rifiutati, il client ripiega su spawn normale.
+- Nuovo programma `commander` per ogni richiesta (le opzioni sono sticky tra parse).
+- Richieste **serializzate** (parsing non concorrente-safe).
+- Gestione memoria: se heap > 70% del limite V8 o RSS > 6GB (`CODEBURN_SERVE_MAX_RSS_MB`), svuota le memo e ri-parsa alla richiesta dopo. Fa gc forzato con trucco `--expose-gc` a runtime. Motivo: V8 aborta il processo sul heap pieno prima che l'RSS scatti.
+
+**`dashboard.tsx` (TUI)**
+- Ink + React hooks (`useState`, `useInput`, `useWindowSize`), schermo alternato (`alternateScreen: true`).
+- Resize con **debounce 150ms** via Proxy sullo stdout, per evitare sfarfallio. Fix specifici per Windows (`ink-win.js`).
+- Tre viste: `dashboard`, `optimize`, `compare`.
+
+**`providers/types.ts` (contratto adapter)**
+- `Provider`: `discoverSessions()` trova le sorgenti, `createSessionParser(source)` ritorna un generator async di `ParsedProviderCall`.
+- Ogni chiamata ha: token (input/output/cache creation/cache read/reasoning), `costUSD`, `tools`, `bashCommands`, `timestamp`, `deduplicationKey`, `sessionId`, `project`.
+- Costo ricalcolato dai token ad ogni lettura (così un aggiornamento prezzi arriva anche ai dati vecchi), salvo costo preso dalla fatturazione del provider.
+
+**`providers/claude.ts` (adapter Claude)**
+- Cartelle config, in ordine: `CLAUDE_CONFIG_DIRS` → `CLAUDE_CONFIG_DIR` → `claudeConfigDirs` in `~/.config/codeburn/config.json` → `~/.claude`.
+- Supporta anche Claude Desktop (`local-agent-mode-sessions`, path diverso per mac/win/linux, incluso pacchetto MSIX su Windows) e home WSL (`\\wsl$\...`).
+- Stesso progetto in più cartelle = aggregato in un solo riepilogo.
 
 ## Architettura: un motore, tante superfici
 
@@ -56,3 +81,15 @@ Quasi nessuna logica propria: riusa UI e handler dell'app Electron.
 - Leggere un adapter provider (`src/providers/claude.ts` + `types.ts`) e confrontarlo con `src/app.js`/`server.py` nostri.
 - Leggere `src/dashboard.tsx` per la TUI Ink.
 - Mappare tutto sul nostro `src/server.py` e decidere se fare estensione VS Code (webview + spawn server Python).
+
+## Stato migrazione a TypeScript (avanzo 0.3.0)
+
+Scelta: opzione A (motore Node/TypeScript, senza Python). **Completata.**
+
+- **Motore** `engine/`: port 1:1 della versione Python (`plan`, `prezzi`, `archivio` su `node:sqlite`, `tokens`, `analisi`, `server`). Stesso `~/.avanzo`, stessa API, stessa web UI. Confronto live Python/TS: 0 differenze su `/api` e `/api/analisi`.
+- **Un comando, tre superfici:** `avanzo` (terminale ANSI, `tui.ts`), `avanzo serve` (dashboard web, `--detach` per il background), estensione VS Code (`vscode/`, status bar + Webview con CSP stretta, motore incluso nel `.vsix`).
+- **Build:** esbuild -> `dist/cli.js` (committato: il plugin si installa da git). Richiede Node >= 22.13, zero dipendenze a runtime.
+- **Plugin Claude Code:** `hooks/register.ts` lancia `node dist/cli.js serve --detach`.
+- **Verifica:** `npm test` (16 test, incl. contrasti WCAG), `npm run typecheck`.
+- **Scelte semplificate (ponytail):** TUI con ANSI puro invece di Ink; il server non è un processo stdio come in CodeBurn (c'è già l'HTTP locale); l'estensione non ha sidebar né router di messaggi (nessun messaggio dalla webview).
+- **Non fatto:** pubblicazione su npm e sul Marketplace (richiede account e decisione tua); prova dell'estensione dentro un VS Code reale (ho verificato typecheck, build, pacchetto e motore incluso, non l'interfaccia grafica).

@@ -3,3 +3,7 @@ __pycache__/
 .playwright-mcp/
 .impeccable/
 src/.impeccable/
+node_modules/
+vscode/dist/
+vscode/engine/
+*.vsix

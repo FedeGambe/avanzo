@@ -1,0 +1,39 @@
+{
+  "name": "avanzo-vscode",
+  "displayName": "Avanzo",
+  "description": "How much is left? Claude Code 5-hour and weekly limits in the status bar, with the Avanzo dashboard one click away.",
+  "version": "0.3.0",
+  "publisher": "fedegambe",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/FedeGambe/avanzo.git" },
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "avanzo.open", "title": "Avanzo: Open dashboard" },
+      { "command": "avanzo.refresh", "title": "Avanzo: Refresh" }
+    ],
+    "configuration": {
+      "title": "Avanzo",
+      "properties": {
+        "avanzo.port": { "type": "number", "default": 8766, "description": "Port of the local Avanzo server (127.0.0.1)." },
+        "avanzo.nodePath": { "type": "string", "default": "", "description": "Node 22.13+ executable. Empty: the editor's own Node if recent enough, else `node` from PATH." },
+        "avanzo.refreshSeconds": { "type": "number", "default": 30, "minimum": 10, "description": "How often the status bar refreshes." }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.82.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

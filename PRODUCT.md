@@ -16,8 +16,8 @@ Avanzo è un monitor locale dei limiti d'uso di Claude Code (finestra di session
 Ragiona sulle ore di lavoro dell'utente, non sul tempo di calendario: budget, ritmo e previsioni contano solo le fasce lavorative configurate.
 
 ## Operating Context
-- Il mod (hooks/register.ts) invia i limiti al server a ogni turno di Claude Code. Il suo id resta `tempo`, il vecchio nome, per non rompere l'installazione esistente.
-- Server Python solo libreria standard (src/server.py), avviato con avvia.bat e servito in locale su 127.0.0.1:8766; la Dashboard si aggiorna ogni 60 s.
+- Il mod (hooks/register.ts) invia i limiti al server a ogni turno di Claude Code. Il suo id è `avanzo`; chi aveva installato il vecchio `tempo@tempo` deve disinstallarlo e installare `avanzo@avanzo`.
+- Motore TypeScript senza dipendenze (engine/, bundle in dist/cli.js, Node 22.13+), avviato dal mod o con `avanzo serve` e servito in locale su 127.0.0.1:8766; terminale (`avanzo`) ed estensione VS Code sono client sottili dello stesso motore; la Dashboard si aggiorna ogni 60 s.
 - Token letti dalle trascrizioni di Claude Code (~/.claude/projects) e archiviati in modo incrementale in data/archivio.db (SQLite): lo storico resta anche quando Claude Code cancella le trascrizioni (cleanupPeriodDays alzato a 3650).
 - Pagina Analisi (token, sessioni, tool e attività, ottimizza) sull'archivio, filtrabile per periodo e progetto; i costi sono stime a prezzi API pubblici (tabella LiteLLM scaricata, in cache 24 h in data/prezzi.json, con ripiego incorporato), non fatture.
 - Pagina Impostazioni per giorni, fasce orarie, orario minimo del ping e tema.
@@ -38,4 +38,4 @@ Marchio in brand/BRAND.md, interfaccia in DESIGN.md. Non deve somigliare al look
 4. Previsioni oneste: dire quando un valore è approssimato.
 
 ## Accessibility & Inclusion
-Tema chiaro e scuro entrambi curati; obiettivo contrasto WCAG AA (verificato da tests/contrasti.py).
+Tema chiaro e scuro entrambi curati; obiettivo contrasto WCAG AA (verificato da engine/contrasti.test.ts).

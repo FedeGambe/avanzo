@@ -1,0 +1,32 @@
+{
+  "name": "avanzo",
+  "version": "0.3.0",
+  "description": "How much is left? Terminal and local dashboard for your Claude Code limits.",
+  "license": "MIT",
+  "author": "Federico Gamberini",
+  "repository": { "type": "git", "url": "git+https://github.com/FedeGambe/avanzo.git" },
+  "type": "module",
+  "bin": { "avanzo": "dist/cli.js" },
+  "files": [
+    "dist",
+    "src/*.html", "src/*.js", "src/style.css",
+    "brand/font/Baloo2-Bold.ttf", "brand/font/OFL.txt",
+    "brand/icone/avanzo-favicon.svg",
+    "brand/logo/mono/avanzo-marchio-mono-neve.svg",
+    "brand/logo/orizzontale/avanzo-orizzontale-piccolo-su-chiaro.svg",
+    "brand/logo/orizzontale/avanzo-orizzontale-piccolo-su-scuro.svg"
+  ],
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning engine/cli.ts",
+    "build": "node build.mjs",
+    "typecheck": "tsc",
+    "test": "node --disable-warning=ExperimentalWarning --test \"engine/**/*.test.ts\"",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

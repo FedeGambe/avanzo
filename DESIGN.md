@@ -28,7 +28,7 @@ Valori in testa a `src/style.css`, che fa fede. Scuro di default; "Come il siste
 
 - **Accenti dei pannelli** (`--c-*`, solo Analisi): identificano il pannello, mai lo stato.
 - **Tipi di token** (`--t-*`): azzurro cache letta, giallo cache scritta, arancio input, rosso-arancio output.
-- **Contrasto:** testo 4,5:1 e forme dei dati 3:1 in entrambi i temi. Lo verifica `python tests/contrasti.py`, da rilanciare se cambi un colore.
+- **Contrasto:** testo 4,5:1 e forme dei dati 3:1 in entrambi i temi. Lo verifica `npm test` (engine/contrasti.test.ts), da rilanciare se cambi un colore.
 
 ## Struttura
 

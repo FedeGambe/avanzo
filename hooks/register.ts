@@ -7,16 +7,12 @@ let monitorUrl = 'http://127.0.0.1:8766/event'
 export const register: Register = (on, options) => {
   if (options.monitor_url) monitorUrl = String(options.monitor_url)
 
-  // Avvio del server, staccato dalla sessione: resta su anche a sessione chiusa.
-  // Se la porta è già occupata il server esce da solo (src/server.py), quindi niente controlli.
+  // Avvio del server: `--detach` lo stacca dalla sessione, resta su anche a sessione chiusa.
+  // Se la porta è già occupata il nuovo processo esce da solo, quindi niente controlli.
   on('session.start', ($, e, next) => {
-    const srv = `${$.plugin.root}/src/server.py`
-    const windows = /^[A-Za-z]:|\\/.test($.plugin.root)
-    const argv = windows
-      ? ['cmd', '/c', 'start', '""', '/b', 'pythonw', srv.replace(/\//g, '\\'), '--no-browser']
-      : ['sh', '-c', `nohup python3 "${srv}" --no-browser >/dev/null 2>&1 &`]
+    const argv = ['node', `${$.plugin.root}/dist/cli.js`, 'serve', '--no-browser', '--detach']
     const run = async () => { for await (const _ of $.process.spawn({ argv })) {} }
-    run().catch(() => {}) // Python assente: la dashboard non parte, il resto di Claude Code sì
+    run().catch(() => {}) // Node assente: la dashboard non parte, il resto di Claude Code sì
     return next(e)
   })
 
