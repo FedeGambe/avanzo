@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avanzo, quanto mi avanza?</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064.00%2064%22%20role%3D%22img%22%20aria-label%3D%22Avanzo%22%3E%3Ctitle%3EAvanzo%3C/title%3E%3Cpath%20d%3D%22M2%2021C2%2012.500%207%208%2014.500%208C22.500%208%2025.500%2017%2034.500%2017C41.500%2017%2043.500%2012.500%2050%2012.500C57%2012.500%2062%2017%2062%2024V45A13%2013%200%200%201%2049%2058H15A13%2013%200%200%201%202%2045Z%22%20fill%3D%22%23FF6A1F%22/%3E%3Cpath%20d%3D%22M16%2025.5L29%2036.5L16%2047.5%22%20fill%3D%22none%22%20stroke%3D%22%23121214%22%20stroke-width%3D%227.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Crect%20x%3D%2235%22%20y%3D%2243.75%22%20width%3D%2218%22%20height%3D%227.5%22%20rx%3D%223.75%22%20fill%3D%22%23121214%22/%3E%3C/svg%3E">
+<meta name="description" content="Monitor locale dei limiti d'uso di Claude Code.">
+<style>
+/* Stile di FedeGambe.github.io: carta calda con grana, Georgia per i titoli, Inter per il testo, monospace maiuscolo per le etichette,
+   righe nere da 3px, pillole. COLORI DERIVATI DALLA COVER: --c2 = colore caldo (il pezzo che colora il titolo <em>, in genere a metà del gradiente del sole/forma principale),
+   --c1 = colore freddo/secondario della cover (linee, griglia). Versione chiara = scurito per il contrasto, scura = chiaro. --c1 = data-parte="a", --c2 = data-parte="b".
+   Fondi scuri (--g*, --bg, --surface) = il colore di fondo della cover, schiarito di pochissimo. Cambia solo le variabili :root. */
+:root{
+  --barra:60px;
+  --cover:#0F0F10;  /* --cover: colore di fondo della cover, usato dai riquadri scuri */
+  --g1:#ffffff; --g2:#f6eee2; --g3:#fbfaf7; --bg:#fbfaf7; --surface:#ffffff; --ink:#1c1b19; --ink-2:#44413a; --ink-3:#6b665c; --line:#e6e0d4;
+  --c1:#5A5A60; --c1-ink:#5A5A60; --c2:#E8590C; --c2-ink:#B34100; --argento:#c9bda3;
+  --accent:var(--c1-ink); --accent-soft:#ececee; --c2-soft:#f8e6d0;
+  --grigio:#6b665c; --grigio-linea:#a39c8b;
+  --f-display:Georgia,"Times New Roman",serif;
+  --f-body:"Inter",system-ui,sans-serif;
+  --f-data:ui-monospace,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --g1:#17171a; --g2:#121213; --g3:#0F0F10; --bg:#0F0F10; --surface:#1A1A1B; --ink:#efe9dc; --ink-2:#c4bdae; --ink-3:#9a9486; --line:#33302a;
+  --c1:#A1A1A6; --c1-ink:#A1A1A6; --c2:#FF6A1F; --c2-ink:#FF6A1F; --argento:#5d574a;
+  --accent-soft:#2F2F31; --c2-soft:#2e2010; --grigio:#9a9486; --grigio-linea:#6b665c;
+  color-scheme:dark; }
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:calc(var(--barra) + var(--h-filtri,0px) + 20px)}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0; color:var(--ink); font:16px/1.6 var(--f-body); min-height:100vh;
+  background:radial-gradient(900px 600px at 10% 0%,var(--g1),transparent 70%),radial-gradient(900px 700px at 100% 100%,var(--g2),transparent 70%),var(--g3); background-attachment:fixed}
+body::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:-1; opacity:.22;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .45 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+.impianto{max-width:1320px; margin:0 auto; padding-inline:20px; padding-block:40px 80px;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:0 48px}
+@media (min-width:1180px){ .impianto{grid-template-columns:230px minmax(0,1fr)} }
+main{min-width:0; max-width:1020px}
+h1,h2{font-family:var(--f-display); line-height:1; text-wrap:balance; margin:0; letter-spacing:-.03em}
+h1{font-size:clamp(2.4rem,7vw,5.2rem); font-weight:800}
+h1 em{color:var(--c2); font-style:italic}
+h2{font-size:clamp(1.7rem,3.6vw,2.5rem); font-weight:800; padding-bottom:12px; border-bottom:3px solid var(--ink)}
+h2::before{content:attr(data-n); display:block; font:600 .72rem/1 var(--f-data); letter-spacing:.08em; text-transform:uppercase; color:var(--argento); margin-bottom:10px}
+.parte-a h2::before{color:var(--c1)} .parte-b h2::before{color:var(--c2)}
+.capitolo{margin-top:56px; padding-bottom:16px}
+.capitolo:first-child{margin-top:0}
+.capitolo:first-child{margin-top:0}
+p{margin:20px 0}
+h2 + p{margin-top:20px}
+strong{font-weight:600}
+a{color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--c2); outline-offset:2px}
+code{font-family:var(--f-data); font-size:.88em; background:var(--accent-soft); padding:1px 6px; border-radius:3px}
+ul{padding-left:22px} li{margin:8px 0}
+
+/* Indice */
+.indice{font-size:.9rem}
+.indice .titolo{font:600 .72rem/1 var(--f-data); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin-bottom:12px}
+.indice ol{list-style:none; margin:0; padding:0}
+.indice li{margin:0 0 4px}
+.indice a{color:var(--ink); text-decoration:none; display:block; padding:4px 0 4px 10px; border-left:2px solid transparent; font:600 .8rem/1.35 var(--f-data); letter-spacing:.02em}
+.indice a:hover{color:var(--c1-ink)}
+.indice a.attivo{border-left-color:var(--c1); color:var(--c1-ink)}
+.indice .link-b:hover{color:var(--c2-ink)}
+.indice .link-b.attivo{border-left-color:var(--c2); color:var(--c2-ink)}
+.indice .gruppo-grigio a:hover{color:var(--grigio)}
+.indice .gruppo-grigio a.attivo{border-left-color:var(--grigio-linea); color:var(--grigio)}
+@media (min-width:1180px){
+  .indice{position:sticky; top:calc(var(--barra) + 20px); align-self:start; max-height:calc(100vh - var(--barra) - 40px); overflow:auto; padding-top:8px}
+}
+@media (max-width:1179px){
+  .indice{position:fixed; z-index:19; top:var(--barra); left:0; right:0; max-height:calc(100dvh - var(--barra)); overflow:auto;
+    background:var(--surface); border-bottom:1px solid var(--line); padding:18px 20px 24px; display:none}
+  .indice.aperto{display:block}
+  .indice > ol{columns:2; column-gap:28px}
+  .indice li{break-inside:avoid}
+}
+@media (max-width:560px){ .indice > ol{columns:1} }
+
+/* Barra in alto */
+.barra{position:fixed; z-index:20; inset:0 0 auto; height:calc(var(--barra) + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) 20px 0;
+  display:flex; align-items:center; gap:16px; transition:background .35s, box-shadow .35s; --colore-parte:var(--grigio-linea)}
+.barra[data-parte="a"]{--colore-parte:var(--c1)} .barra[data-parte="b"]{--colore-parte:var(--c2)}
+.barra.compatta{background:color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 1px 0 var(--line)}
+.dove{flex:1; min-width:0; opacity:0; transform:translateY(-6px); transition:opacity .25s, transform .25s; pointer-events:none}
+.barra.compatta .dove{opacity:1; transform:none; pointer-events:auto}
+.dove .progetto{display:block; width:max-content; max-width:100%; font:600 .68rem/1.3 var(--f-data); letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink-3); text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dove .progetto:hover{color:var(--ink)}
+.posizione{font:700 1rem/1.3 var(--f-display); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; position:relative; padding-left:16px}
+.posizione::before{content:""; position:absolute; left:0; top:.4em; width:.55em; height:.55em; border-radius:50%; background:var(--colore-parte)}
+.azioni{display:flex; gap:8px; flex:none; margin-left:auto}
+.bottone-barra{font:600 .8rem/1 var(--f-data); letter-spacing:.08em; text-transform:uppercase; color:var(--ink); background:none; border:1px solid var(--ink); border-radius:999px;
+  padding:8px 12px; cursor:pointer; white-space:nowrap}
+.bottone-barra{text-decoration:none; display:inline-flex; align-items:center; gap:8px}
+.bottone-barra:hover{background:var(--ink); color:var(--bg)}
+#apri-indice{display:none}
+@media (max-width:1179px){ #apri-indice{display:inline-block} }
+.avanzamento{position:absolute; left:0; bottom:0; width:100%; height:3px; background:var(--colore-parte);
+  transform-origin:left; transform:scaleX(var(--avanzamento,0)); opacity:0; transition:opacity .25s}
+.barra.compatta .avanzamento{opacity:1}
+@media (prefers-reduced-motion: reduce){ .barra,.dove,.avanzamento{transition:none} }
+
+/* INTRO: niente immagine, niente ombre. Occhiello mono con trattino colorato, titolo su una riga da bordo a bordo
+   (il JS in fondo scala il font sulla larghezza; sotto i 44px torna a capo), sottotitolo, tag, riga da 3px. */
+.intro{max-width:1320px; margin:0 auto; padding:calc(var(--barra) + clamp(32px,6vw,88px)) 20px 0}
+.intro-testo{padding-bottom:48px; border-bottom:3px solid var(--ink)}
+.occhiello{display:flex; gap:12px; align-items:center; margin:0 0 24px; font:600 .72rem/1 var(--f-data); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
+.occhiello::before{content:""; flex:none; width:32px; height:3px; background:var(--c2)}
+.intro h1{font-size:clamp(2.4rem,7vw,6rem); line-height:.95; letter-spacing:-.04em; text-wrap:pretty}
+.intro h1.adatta{white-space:nowrap; text-wrap:nowrap}
+.intro .sottotitolo{font-size:clamp(1.05rem,1.6vw,1.25rem); line-height:1.5; color:var(--ink-2); margin:24px 0 0}
+.intro .sottotitolo p{margin:0} .intro .sottotitolo strong{color:var(--ink)}
+.tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:24px}
+.tags span{font:600 .7rem/1 var(--f-data); border:1px solid var(--line); padding:5px 8px; border-radius:999px; color:var(--ink-2)}
+
+/* Tabelle e grafici */
+.tabella{overflow-x:auto; margin:16px 0; border:1px solid var(--line); border-radius:6px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:.86rem; line-height:1.4}
+th,td{padding:8px 12px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font:600 .72rem/1.4 var(--f-data); color:var(--ink-3); background:var(--bg); letter-spacing:.06em; text-transform:uppercase; white-space:nowrap}
+tbody tr:hover td{background:color-mix(in srgb, var(--accent-soft) 55%, transparent)}
+.parte-b tbody tr:hover td{background:color-mix(in srgb, var(--c2-soft) 55%, transparent)}
+figure{margin:20px 0 8px; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:8px; min-width:0; overflow:hidden}  /* chiaro col tema chiaro, vetro scuro col tema scuro */
+.conclusione{border-left:4px solid var(--c2); background:var(--surface); padding:6px 18px; border-radius:0 6px 6px 0; margin:20px 0}
+footer{margin-top:80px; padding-top:18px; border-top:3px solid var(--ink); font:600 .78rem/1.6 var(--f-data); text-transform:uppercase; letter-spacing:.06em; color:var(--ink-3)}
+footer a{color:inherit} footer a:hover{color:var(--c2)}
+.firma{display:flex; align-items:center; gap:12px; color:var(--ink); text-decoration:none; font:600 .9rem/1 var(--f-data); letter-spacing:.06em}
+.firma:hover{color:var(--c2)}
+
+/* Filtri globali, grafici Plotly, KPI, tabella ordinabile (dall'esempio docs/index.html di bond-etf-target-maturity-analysis) */
+
+.barra-filtri{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; padding:12px 16px; margin-top:32px; border:1px solid var(--line); border-radius:10px; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:15}
+@media (min-width:900px){ .barra-filtri{position:sticky; top:calc(var(--barra) + 10px) } }  /* 10px di respiro trasparente sotto la barra */
+.barra-filtri .titolo-filtri{flex:1 0 100%; margin:0; font:600 .72rem/1.3 var(--f-data); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-2)}
+.barra-filtri .titolo-filtri b{color:var(--c2-ink)}
+.plot{width:100%; height:430px} #g-avg{height:340px}
+@media (max-width:560px){ .plot{height:360px} }
+figure{border-radius:10px; padding:10px 12px 6px}
+:root[data-theme="dark"] figure{background:#ffffff03; backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); border-color:#ffffff1f}
+.modebar-container{top:6px!important; right:8px!important}
+.modebar{display:flex!important; flex-wrap:nowrap!important; width:auto!important; white-space:nowrap} .modebar-group{display:flex!important; float:none!important; padding-left:4px!important}
+.kpi{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:24px 0}
+.kpi div{background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--c2); border-radius:6px; padding:14px}
+.kpi b{display:block; font:800 1.8rem/1 var(--f-display); letter-spacing:-.03em; margin-bottom:6px}
+.kpi span{font:600 .7rem/1.3 var(--f-data); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
+.filtri{display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; margin:20px 0}
+.gruppo{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.gruppo .et{font:600 .68rem/1 var(--f-data); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin-right:4px}
+.gruppo button{font:600 .78rem/1 var(--f-data); color:var(--ink); background:none; border:1px solid var(--line); border-radius:999px; padding:7px 12px; cursor:pointer}
+.gruppo button.on{background:var(--c1); border-color:var(--c1); color:var(--cover)}
+select,input[type=search]{font:600 .8rem/1 var(--f-data); color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:8px 10px}
+input[type=search]{min-width:220px; flex:1}
+th[data-k]{cursor:pointer; user-select:none} th[data-k]:hover{color:var(--ink)} th.on::after{content:" ▼"; font-size:.7em} th.on.asc::after{content:" ▲"}
+td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+td.netto{font-weight:700; color:var(--c1-ink)}
+.badge{font:600 .66rem/1 var(--f-data); padding:3px 6px; border-radius:999px; border:1px solid var(--line)}
+.badge.corp{border-color:var(--c2); color:var(--c2-ink)} .badge.govt{border-color:var(--c1); color:var(--c1-ink)}
+.pager{display:flex; align-items:center; gap:12px; font:600 .78rem/1 var(--f-data); color:var(--ink-3); margin-bottom:8px}
+.pager label{margin-left:auto}
+.pager button:disabled{opacity:.35; cursor:default}
+figure svg{display:block; width:100%; height:auto}
+figure text{fill:var(--ink-3); font:11px ui-monospace,Consolas,monospace}
+.leg{display:flex; flex-wrap:wrap; gap:6px 16px; padding:8px 12px 10px; font:600 .72rem/1.3 var(--f-data); color:var(--ink-2)}
+.leg i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px}
+@media (max-width:700px){
+  .azioni{gap:6px}
+  .bottone-barra{padding:7px 10px; letter-spacing:.05em}
+  footer{overflow-wrap:anywhere}
+}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.theme||"light"}catch{document.documentElement.dataset.theme="light"}</script>
+
+<header class="barra" id="barra">
+  <div class="dove">
+    <a class="progetto" href="#copertina">Avanzo, quanto mi avanza?</a>
+    <div class="posizione" id="barra-capitolo" aria-live="polite"></div>
+  </div>
+  <nav class="azioni" aria-label="Navigazione">
+    <a class="bottone-barra" href="https://progetti.federicogamberini.it/"><svg viewBox="0 0 341.61 344.35" width="16" height="16" aria-hidden="true"><path fill="var(--c2)" d="M305.77,314.84c-1.08-1.67-1.77-2.62-2.34-3.65c-3.02-5.39-5.94-10.83-9.02-16.18c-17.29-30.05-43.07-48.09-77.1-54.5 c-17.79-3.35-35.74-5.17-53.8-6.14c-21.84-1.18-43.73-1.99-65.32-6c-9.5-1.76-18.94-3.73-27.98-7.29 c-8.04-3.16-15.26-7.61-21.27-13.87c-13.08-13.63-15.82-29.73-10.89-47.44c2.89-10.41,8.84-18.71,17.92-24.85 c10.62-7.18,21.95-12.65,34.39-15.81c2.06-0.52,4.09-1.18,6.13-1.81c0.3-0.09,0.56-0.34,1.29-0.81 c-9.36-6.59-18.86-12.66-27.69-21.06c10.9-3.7,21.14-6.76,31.45-9.97c0.99,1.14,1.81,2.04,2.59,2.97 c13.91,16.46,31.6,23.71,53.08,22.12c16.35-1.21,30.14-7.47,40.84-20.05c6.12-7.19,10.46-15.41,13.36-24.36 c1.45-4.47,2.43-9.1,3.59-13.66c0.36-1.4,0.63-2.83,1-4.55c18.56-6.79,37.16-13.59,56.5-20.67c-0.23,2.67-0.22,4.76-0.61,6.76 c-8.53,44.01-33.56,73.26-77.08,85.81c-16.26,4.69-32.94,6.71-49.81,7.55c-15.23,0.76-30.52,1.1-45.49,4.59 c-7.02,1.64-13.98,3.55-20.22,7.22c-3.33,1.96-6.64,4.34-9.17,7.23c-7.64,8.72-5.53,19.97,4.64,25.58 c6.25,3.45,13.13,5.38,20.15,6.33c10.45,1.41,20.95,2.44,31.45,3.35c14.2,1.23,28.42,2.13,42.62,3.29 c13.31,1.09,26.63,2.08,39.89,3.6c15.86,1.82,31.55,4.74,46.46,10.71c32.06,12.85,49.3,37.31,54.57,70.78 c2.14,13.57,1.06,27.09-2.51,40.38C307.06,311.7,306.51,312.88,305.77,314.84z"/></svg><span>← Progetti</span></a>
+    <button class="bottone-barra" id="apri-indice" type="button" aria-controls="indice" aria-expanded="false">Indice</button>
+    <button class="bottone-barra" id="tema" type="button" aria-label="Cambia tema chiaro/scuro">Tema</button>
+  </nav>
+  <div class="avanzamento" aria-hidden="true"></div>
+</header>
+
+<section class="intro" id="copertina"><div class="intro-testo">
+  
+  <p class="occhiello">Strumento · TypeScript · 2026</p>
+  <h1>Avanzo, <em>quanto mi avanza?</em></h1>
+  <div class="sottotitolo"><p>Un monitor locale dei limiti d'uso di Claude Code, calcolati sulle tue ore di lavoro.</p></div>
+  <div class="tags"><span>Claude Code</span><span>TypeScript</span><span>Dashboard locale</span><span>VS Code</span></div>
+</div></section>
+
+<div class="impianto">
+<nav class="indice" id="indice" aria-label="Indice">
+  <div class="titolo">Indice</div>
+  
+  <ol><li class="gruppo-grigio"><a href="#c0">Sintesi</a></li><li><a href="#c1">A cosa serve</a></li><li><a href="#c2">Come funziona</a></li><li><a href="#c3">Installazione e uso</a></li><li><a class="link-b" href="#c4">Scelte di progetto</a></li><li><a class="link-b" href="#c5">Stato e limiti</a></li></ol>
+</nav>
+<main>
+
+<section class="capitolo" id="c0" data-titolo="Sintesi" data-parte=""><h2>Sintesi</h2>
+<p>Avanzo risponde a una domanda: <strong>quanto mi avanza?</strong> È un monitor locale dei limiti d'uso di Claude Code, per la finestra di sessione di 5 ore e per il limite settimanale.</p>
+<div class="kpi"><div><b>5h + 7g</b><span>limiti seguiti</span></div><div><b>3</b><span>modi di usarlo</span></div><div><b>0</b><span>dipendenze, account, cloud</span></div></div>
+<div class="conclusione"><p>L'obiettivo: non restare mai senza limite durante l'orario di lavoro.</p></div>
+</section>
+<section class="capitolo parte-a" id="c1" data-titolo="A cosa serve" data-parte="a"><h2 data-n="Capitolo 01">A cosa serve</h2>
+<ul><li><strong>Quanto avanza</strong> della sessione di 5 ore e della settimana.</li>
+<li><strong>Il ritmo</strong> rispetto al budget, misurato sulle <strong>ore di lavoro</strong> e non sul tempo di calendario.</li>
+<li><strong>Quando finisce</strong> ogni finestra a questo ritmo.</li>
+<li><strong>Quando aprire la prima sessione</strong>, perché le finestre da 5 ore si allineino alla giornata.</li>
+<li><strong>I token usati</strong> per giorno, progetto, modello e tool, con una stima dei costi.</li></ul>
+</section>
+<section class="capitolo parte-a" id="c2" data-titolo="Come funziona" data-parte="a"><h2 data-n="Capitolo 02">Come funziona</h2>
+<p>Un solo motore in TypeScript, che gira su Node senza altre dipendenze. Terminale, dashboard ed estensione VS Code sono client dello stesso motore.</p>
+<div class="tabella"><table><thead><tr><th>Passo</th><th>Cosa succede</th></tr></thead><tbody>
+<tr><td>Plugin</td><td>A inizio sessione avvia il server; quando Claude Code misura i limiti, glieli invia.</td></tr>
+<tr><td>Server</td><td>Ascolta solo su <code>127.0.0.1:8766</code> e accetta solo richieste dirette a localhost.</td></tr>
+<tr><td>Token</td><td>Letti dalle trascrizioni in <code>~/.claude/projects</code> e archiviati in modo incrementale in SQLite.</td></tr>
+<tr><td>Previsione</td><td>Ritmo e proiezione contano le fasce di lavoro impostate.</td></tr>
+<tr><td>Costi</td><td>Stime ai prezzi API pubblici (tabella LiteLLM, in cache 24 ore): è l'unica chiamata di rete.</td></tr></tbody></table></div>
+<p>Per il ping, Avanzo prova un orario ogni 15 minuti prima dell'inizio del lavoro e tiene quello che dà più finestre da 5 ore in orario.</p>
+</section>
+<section class="capitolo parte-a" id="c3" data-titolo="Installazione e uso" data-parte="a"><h2 data-n="Capitolo 03">Installazione e uso</h2>
+<p>Serve Node 22.13 o successivo.</p>
+<p><strong>Terminale</strong></p><ul><li><code>npx avanzo</code>: limiti, ritmo, token</li><li><code>npx avanzo --once</code>: stampa ed esce</li><li><code>npx avanzo --costs</code>: costo stimato degli ultimi 30 giorni</li><li><code>npx avanzo serve</code>: dashboard locale nel browser</li></ul>
+<p><strong>Plugin di Claude Code</strong></p><ul><li><code>/plugin marketplace add FedeGambe/avanzo</code></li><li><code>/plugin install avanzo@avanzo</code></li></ul>
+<p>Riavvia Claude Code, apri <code>http://127.0.0.1:8766</code> e imposta giorni e orari in Impostazioni.</p>
+<p><strong>Estensione VS Code</strong>: percentuali nella barra di stato, previsione nel suggerimento, dashboard in un pannello. Su Windows c'è anche un'icona nella tray con la percentuale della sessione e l'avvio automatico al login.</p>
+</section>
+<section class="capitolo parte-b" id="c4" data-titolo="Scelte di progetto" data-parte="b"><h2 data-n="Capitolo 04">Scelte di progetto</h2>
+<ul><li><strong>Leggibile in due secondi</strong>: prima lo stato, poi i dettagli.</li>
+<li><strong>Ogni numero risponde a una domanda</strong>: meno numeri, più gerarchia.</li>
+<li><strong>Il colore segnala lo stato</strong>, non decora.</li>
+<li><strong>Previsioni oneste</strong>: un valore approssimato è dichiarato tale.</li>
+<li><strong>Tutto in locale</strong>: i dati stanno in <code>~/.avanzo</code> sul tuo computer.</li></ul>
+</section>
+<section class="capitolo parte-b" id="c5" data-titolo="Stato e limiti" data-parte="b"><h2 data-n="Capitolo 05">Stato e limiti</h2>
+<ul><li>I limiti esistono solo con i piani in abbonamento: con una chiave API le pagine dei token funzionano, gli indicatori dei limiti restano vuoti.</li>
+<li>I costi sono stime, non fatture.</li>
+<li>L'icona nella tray è solo per Windows.</li>
+<li>Interfaccia in italiano o inglese.</li>
+<li>Non è un prodotto Anthropic. Licenza MIT.</li></ul>
+</section>
+
+<footer><p>Avanzo · licenza MIT · non è un prodotto Anthropic</p><p><a class="firma" href="https://progetti.federicogamberini.it/"><svg viewBox="0 0 341.61 344.35" width="28" height="28" aria-hidden="true"><path fill="var(--c2)" d="M305.77,314.84c-1.08-1.67-1.77-2.62-2.34-3.65c-3.02-5.39-5.94-10.83-9.02-16.18c-17.29-30.05-43.07-48.09-77.1-54.5 c-17.79-3.35-35.74-5.17-53.8-6.14c-21.84-1.18-43.73-1.99-65.32-6c-9.5-1.76-18.94-3.73-27.98-7.29 c-8.04-3.16-15.26-7.61-21.27-13.87c-13.08-13.63-15.82-29.73-10.89-47.44c2.89-10.41,8.84-18.71,17.92-24.85 c10.62-7.18,21.95-12.65,34.39-15.81c2.06-0.52,4.09-1.18,6.13-1.81c0.3-0.09,0.56-0.34,1.29-0.81 c-9.36-6.59-18.86-12.66-27.69-21.06c10.9-3.7,21.14-6.76,31.45-9.97c0.99,1.14,1.81,2.04,2.59,2.97 c13.91,16.46,31.6,23.71,53.08,22.12c16.35-1.21,30.14-7.47,40.84-20.05c6.12-7.19,10.46-15.41,13.36-24.36 c1.45-4.47,2.43-9.1,3.59-13.66c0.36-1.4,0.63-2.83,1-4.55c18.56-6.79,37.16-13.59,56.5-20.67c-0.23,2.67-0.22,4.76-0.61,6.76 c-8.53,44.01-33.56,73.26-77.08,85.81c-16.26,4.69-32.94,6.71-49.81,7.55c-15.23,0.76-30.52,1.1-45.49,4.59 c-7.02,1.64-13.98,3.55-20.22,7.22c-3.33,1.96-6.64,4.34-9.17,7.23c-7.64,8.72-5.53,19.97,4.64,25.58 c6.25,3.45,13.13,5.38,20.15,6.33c10.45,1.41,20.95,2.44,31.45,3.35c14.2,1.23,28.42,2.13,42.62,3.29 c13.31,1.09,26.63,2.08,39.89,3.6c15.86,1.82,31.55,4.74,46.46,10.71c32.06,12.85,49.3,37.31,54.57,70.78 c2.14,13.57,1.06,27.09-2.51,40.38C307.06,311.7,306.51,312.88,305.77,314.84z"/></svg><span>Federico Gamberini</span></a></p></footer>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const barra = $("barra"), copertina = $("copertina");
+const capitoli = [...document.querySelectorAll(".capitolo")], voci = [...document.querySelectorAll(".indice a")];
+let inCoda = false;
+function aggiornaBarra() {
+  inCoda = false;
+  const y = scrollY, hc = copertina.offsetHeight, hb = barra.offsetHeight, soglia = hb + 40;
+  barra.classList.toggle("compatta", y > hc - hb * 2);
+  const max = document.documentElement.scrollHeight - innerHeight;
+  let cap = null;
+  for (const c of capitoli) if (c.getBoundingClientRect().top <= soglia) cap = c;
+  if (y >= max - 2) cap = capitoli.at(-1);  // in fondo l'ultimo capitolo non arriva in cima
+  voci.forEach(a => a.classList.toggle("attivo", !!cap && a.getAttribute("href") === "#" + cap.id));
+  $("barra-capitolo").textContent = cap ? cap.dataset.titolo : "";
+  barra.dataset.parte = cap ? cap.dataset.parte : "";
+  barra.style.setProperty("--avanzamento", max > 0 ? Math.min(1, y / max).toFixed(4) : 0);
+}
+addEventListener("scroll", () => { if (!inCoda) { inCoda = true; requestAnimationFrame(aggiornaBarra); } }, {passive: true});
+addEventListener("resize", aggiornaBarra);
+aggiornaBarra();
+
+const indice = $("indice"), apriIndice = $("apri-indice");
+const mostraIndice = aperto => { indice.classList.toggle("aperto", aperto); apriIndice.setAttribute("aria-expanded", aperto); };
+apriIndice.addEventListener("click", () => mostraIndice(!indice.classList.contains("aperto")));
+indice.addEventListener("click", e => { if (e.target.closest("a")) mostraIndice(false); });
+addEventListener("keydown", e => { if (e.key === "Escape") mostraIndice(false); });
+
+$("tema").addEventListener("click", () => {
+  const r = document.documentElement, scuro = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = scuro ? "light" : "dark";
+  try { localStorage.theme = r.dataset.theme } catch {}
+});
+
+// INTRO: titolo su una riga da bordo a bordo; se il font scende sotto i 44px (telefono) torna a capo normale
+const h1 = document.querySelector(".intro h1");
+function adattaTitolo() {
+  h1.classList.add("adatta"); h1.style.fontSize = "100px";
+  const f = 100 * h1.clientWidth / h1.scrollWidth;
+  if (f < 44) { h1.classList.remove("adatta"); h1.style.fontSize = ""; } else h1.style.fontSize = Math.min(f * .8, 150) + "px";  // 80% della larghezza, max 150px
+}
+adattaTitolo(); addEventListener("resize", adattaTitolo); document.fonts?.ready.then(adattaTitolo);
+</script>
+
+</html>

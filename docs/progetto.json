@@ -1,0 +1,10 @@
+{
+    "repo": "avanzo",
+    "t": "Avanzo",
+    "d": "Monitor locale dei limiti di Claude Code: quanto avanza, a che ritmo, quando finisce.",
+    "tags": ["Claude Code", "TypeScript", "Dashboard"],
+    "y": 2026,
+    "live": "/avanzo/",
+    "img": "img/cover_verticale.svg",
+    "colore": "#FF6A1F"
+}
