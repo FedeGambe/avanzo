@@ -27,11 +27,26 @@ $ni = New-Object Windows.Forms.NotifyIcon
 $ni.Visible = $true
 $menu = New-Object Windows.Forms.ContextMenuStrip
 $null = $menu.Items.Add('Apri dashboard', $null, { Start-Process $url })
+# Avvio al login: voce per-utente in HKCU\...\Run (niente admin), la spunta rispecchia il registro.
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$auto = $menu.Items.Add('Avvia con Windows')
+$auto.Checked = $null -ne (Get-ItemProperty $run -Name Avanzo -ErrorAction SilentlyContinue)
+$auto.Add_Click({
+  if ($this.Checked) { Remove-ItemProperty $run -Name Avanzo }
+  else { Set-ItemProperty $run -Name Avanzo -Value ('powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Port {1}' -f $PSCommandPath, $Port) }
+  $this.Checked = -not $this.Checked
+})
 $null = $menu.Items.Add('Esci', $null, { $ni.Visible = $false; [Windows.Forms.Application]::Exit() })
 $ni.ContextMenuStrip = $menu
 
+# Server spento: lo avvia la tray. Se la porta e' gia' occupata il nuovo processo esce da solo.
+function AvviaServer {
+  $cli = Join-Path $PSScriptRoot '..\dist\cli.js'
+  try { Start-Process node -ArgumentList "`"$cli`" serve --detach --no-browser --port $Port" -WindowStyle Hidden } catch {} # Node assente: resta '?'
+}
+
 function Aggiorna {
-  try { $script:d = Invoke-RestMethod "$url/api" -TimeoutSec 5 } catch { $script:d = $null }
+  try { $script:d = Invoke-RestMethod "$url/api" -TimeoutSec 5 } catch { $script:d = $null; AvviaServer }
   $s = if ($d) { $d.sessione } else { $null }; $w = if ($d) { $d.settimana } else { $null }
   $old = $ni.Icon
   if ($s) { $ni.Icon = Icona ([string][int]$s.pct) (Colore $s.pct) } else { $ni.Icon = Icona '?' ([Drawing.Color]::Gray) }
@@ -147,7 +162,7 @@ function Popup {
 
   if (-not $d) {
     & $riga 'Server Avanzo non raggiungibile.' $fg 10 'Bold' 22; $script:y += 26
-    & $riga 'Avvialo con avvia.bat.' $dim 9 'Regular' 20; $script:y += 28
+    & $riga 'Avvio in corso, riprova tra poco.' $dim 9 'Regular' 20; $script:y += 28
   } else {
     foreach ($x in @(@('Sessione 5 ore', $d.sessione, 'al_reset', 18e6), @('Settimana', $d.settimana, 'previsto_al_reset', 6048e5))) {
       $m = $x[1]; if (-not $m) { continue }
